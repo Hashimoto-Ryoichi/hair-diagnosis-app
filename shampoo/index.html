@@ -131,7 +131,9 @@ body{background:var(--cream);color:var(--char);font-family:var(--sans);font-weig
 .fs-btn.active{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:500}
 @media (hover:hover) and (pointer:fine){.fs-btn:hover{border-color:var(--gold-l)}}
 body::before{content:"";position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.85%27 numOctaves=%274%27 stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27 opacity=%270.028%27/%3E%3C/svg%3E");pointer-events:none;z-index:0}
-#root{position:relative;z-index:1}
+/* 画面1枚分を最初から確保する（2026-12-03・CLS対策）：アプリ本体が届く前に、下の「シャンプー診断でわかること」が一度見えてから
+   押し出されると、Googleの「画面のがたつき」が0.77になっていた。最初の画面はスマホでもPCでも画面より長く、診断中は説明文が隠れるので見た目は変わらない */
+#root{position:relative;z-index:1;min-height:100vh}
 #pbar{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--gold-l));z-index:999;transition:width .4s ease}
 .hdr{text-align:center;padding:3.5rem 1.5rem 2rem;border-bottom:1px solid var(--border)}
 .hdr-eye{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.9rem}
