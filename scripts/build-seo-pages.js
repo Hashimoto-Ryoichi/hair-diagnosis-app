@@ -28,6 +28,7 @@ const { execSync } = require("child_process");
 const ROOT = path.resolve(__dirname, "..");
 const APP = "shampoo/index.html";
 const SITEMAP = "sitemap.xml";
+const NANOPICO_NAME = "髪質改善ナノピコトリートメント"; // /nanopico/ のメニュー名（タイプ別ページの答えからリンクする）
 const SITE = "https://hashimoto-ryoichi.com";
 const RESERVE_URL = "https://lin.ee/tazRvbX";
 const CHECK = process.argv.includes("--check");
@@ -274,8 +275,17 @@ function renderTypePage(key, TYPES) {
   // 1文・よくある質問があるページにだけ見た目の指定を足す（ほかのページの中身は変えない）
   const extraCss = (cfg.byline ? "\n.by{font-size:.86rem;color:var(--gold-d);margin-top:.8rem;line-height:1.7;word-break:auto-phrase}" : "")
     + (faqItems.length ? "\n.faq h3{font-size:.98rem;font-weight:500;color:var(--char);margin:1.4rem 0 .4rem;line-height:1.6}\n.faq p{font-size:.92rem;word-break:auto-phrase}" : "");
+  // 答えの中の「髪質改善ナノピコトリートメント」は、ページで最初の1か所だけ /nanopico/ へのリンクにする（2026-12-03 本人GO）。
+  // 構造化データ（FAQPage）の文は f.a のままなので、画面の文字と食い違わない。
+  let nanopicoLinked = false;
+  const faqAnswer = (a) => {
+    const s = esc(a);
+    if (nanopicoLinked || !s.includes(NANOPICO_NAME)) return s;
+    nanopicoLinked = true;
+    return s.replace(NANOPICO_NAME, `<a href="/nanopico/">${NANOPICO_NAME}</a>`);
+  };
   const faqHtml = faqItems.length
-    ? `<h2>よくある質問</h2>\n<div class="faq">\n${faqItems.map((f) => `<h3>Q. ${esc(f.q)}</h3>\n<p>${esc(f.a)}</p>`).join("\n")}\n</div>\n`
+    ? `<h2>よくある質問</h2>\n<div class="faq">\n${faqItems.map((f) => `<h3>Q. ${esc(f.q)}</h3>\n<p>${faqAnswer(f.a)}</p>`).join("\n")}\n</div>\n`
     : "";
   const products = shown.map((p) =>
     `<li><span class="pn">${esc(p.name)}</span>${p.forWhom ? `<span class="pw">${esc(p.forWhom)}</span>` : ""}${p.desc ? `<span class="pd">${esc(p.desc)}</span>` : ""}</li>`
