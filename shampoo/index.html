@@ -298,6 +298,7 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .ftr-profile-label{font-size:.9rem;color:var(--char2);margin-bottom:.35rem;line-height:1.65}
 .ftr-name{font-family:var(--serif);font-size:1.1rem;font-weight:300;color:var(--char);letter-spacing:.04em;margin-bottom:.15rem}
 .ftr-salon{font-size:.72rem;letter-spacing:.08em;color:var(--gold);margin-bottom:.7rem}
+.ftr-about-link{display:inline-block;font-size:.82rem;color:var(--gold-d);text-decoration:underline;text-underline-offset:3px;margin:-.3rem 0 .6rem;padding:.2rem 0;-webkit-tap-highlight-color:transparent}
 .ftr-rsv-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;background:var(--char);color:var(--gold-l);text-decoration:none;border:1px solid var(--gold);border-radius:var(--r);padding:.95rem 1.8rem;font-size:1rem;font-weight:500;letter-spacing:.06em;transition:all .2s;-webkit-tap-highlight-color:transparent;margin-top:.4rem}
 @media (max-width:480px){.ftr-rsv-btn{width:100%;padding:1rem}.ftr-profile{padding:1rem;gap:.9rem}}/* 文字の幅を確保して「ご予約・ご相談は／LINEから」で折れるように（アイコン分・2026-10-06） */
 @media (hover:hover) and (pointer:fine){.ftr-rsv-btn:hover{background:var(--gold-d);color:var(--cream)}}
@@ -1683,6 +1684,10 @@ function setLabel(p){
 // 商品カード描画（メイン・セカンドセクション共通）
 function renderProdCard(p,key,isTopPick){
   const sl=setLabel(p);
+  // 結果画面（1つ目の画面）のTOP PICKから押されたかを区別する（2026-12-02）。shop_click はそのまま送り、
+  // 結果画面から押されたときだけ result_pick_click も送る＝「一覧を開かずに買いに行った人」が数えられる
+  const fromResult=typeof key==="string"&&key.indexOf("top_")===0;
+  const sc=(d)=>{trackEvent("shop_click",d);if(fromResult)trackEvent("result_pick_click",{store:d.store,product:d.product});};
   return h("div",{key:key,className:"prod-card"+(isTopPick?" top-pick":"")},
     isTopPick&&h("div",{className:"prod-top-badge"},"TOP PICK"),
     h("div",{className:"prod-card-inner"},
@@ -1698,8 +1703,8 @@ function renderProdCard(p,key,isTopPick){
         p.season&&h("p",{className:"prod-season"},h(Icon,{name:"snowflake",size:11,color:"#1a8fc4"}),h("span",{style:{marginLeft:".3rem"}},p.season)),
         p.note&&h("p",{className:"prod-note"},h(Icon,{name:"info",size:11,color:"var(--gold)"}),h("span",{style:{marginLeft:".3rem"}},p.note)),
         h("div",{className:"prod-links"},
-          p.amz&&h("a",{className:"prod-link amz",href:`https://www.amazon.co.jp/dp/${p.amz}?tag=${ASSOC_ID}`,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>trackEvent("shop_click",{store:"amazon",product:p.name,asin:p.amz})},h(Icon,{name:"shopping-cart",size:12,color:"#111"}),h("span",{style:{marginLeft:".3rem"}},"Amazon")),
-          p.rakUrl&&h("a",{className:"prod-link rak",href:p.rakUrl,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>trackEvent("shop_click",{store:"rakuten",product:p.name})},h(Icon,{name:"shopping-bag",size:12,color:"#fff"}),h("span",{style:{marginLeft:".3rem"}},"楽天で見る"))
+          p.amz&&h("a",{className:"prod-link amz",href:`https://www.amazon.co.jp/dp/${p.amz}?tag=${ASSOC_ID}`,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>sc({store:"amazon",product:p.name,asin:p.amz})},h(Icon,{name:"shopping-cart",size:12,color:"#111"}),h("span",{style:{marginLeft:".3rem"}},"Amazon")),
+          p.rakUrl&&h("a",{className:"prod-link rak",href:p.rakUrl,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>sc({store:"rakuten",product:p.name})},h(Icon,{name:"shopping-bag",size:12,color:"#fff"}),h("span",{style:{marginLeft:".3rem"}},"楽天で見る"))
         ),
         // セットが無い商品に、同じシリーズのトリートメント（コンディショナー）を1行で添える（2026-10-06）
         // p.pair={name,kind,amz,rakUrl}。amz は静的商品一覧にも載せる（check-affiliate の1:1検査の対象）
@@ -1707,8 +1712,8 @@ function renderProdCard(p,key,isTopPick){
           h("p",{className:"prod-pair-head"},`＋一緒に使う${p.pair.kind||"トリートメント"}`),
           h("p",{className:"prod-pair-name"},p.pair.name),
           h("p",{className:"prod-pair-links"},
-            p.pair.amz&&h("a",{className:"prod-pair-link",href:`https://www.amazon.co.jp/dp/${p.pair.amz}?tag=${ASSOC_ID}`,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>trackEvent("shop_click",{store:"amazon",product:p.pair.name,asin:p.pair.amz,pair_of:p.name})},"Amazonで見る ›"),
-            p.pair.rakUrl&&h("a",{className:"prod-pair-link",href:p.pair.rakUrl,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>trackEvent("shop_click",{store:"rakuten",product:p.pair.name,pair_of:p.name})},"楽天で見る ›")
+            p.pair.amz&&h("a",{className:"prod-pair-link",href:`https://www.amazon.co.jp/dp/${p.pair.amz}?tag=${ASSOC_ID}`,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>sc({store:"amazon",product:p.pair.name,asin:p.pair.amz,pair_of:p.name})},"Amazonで見る ›"),
+            p.pair.rakUrl&&h("a",{className:"prod-pair-link",href:p.pair.rakUrl,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>sc({store:"rakuten",product:p.pair.name,pair_of:p.name})},"楽天で見る ›")
           )
         )
       )
@@ -2662,6 +2667,8 @@ function App(){
           h("p",{className:"ftr-profile-label"},"カットやカラーの時間こそ、髪のお悩みを解く一番のチャンス。施術しながら、あなたに本当に合うケアを一緒に見つけていきましょう。"),
           h("p",{className:"ftr-name"},"橋元 リョウイチ"),
           h("p",{className:"ftr-salon"},"Freelance Hair Stylist"),
+          // 診断の結果から、作った美容師のページへ（2026-12-02）。結果が消えないよう別タブで開く
+          h("a",{className:"ftr-about-link",href:"/",target:"_blank",rel:"noopener",onClick:()=>trackEvent("shampoo_profile",{type:typeKey})},...["この診断を作った","美容師について\u00a0→"].map(t=>h("span",{key:t,style:{display:"inline-block"}},t))),
           h("a",{className:"ftr-rsv-btn",href:RESERVE_URL,target:"_blank",rel:"noopener noreferrer",onClick:()=>trackEvent("shampoo_line_footer")},h(Icon,{name:"calendar-check",size:17,color:"var(--gold-l)"}),h("span",null,...["ご予約・","ご相談は","LINEから"].map(t=>h("span",{key:t,style:{display:"inline-block"}},t))))
         )
       ),

@@ -60,14 +60,36 @@ const TYPE_PAGES = {
   oil_reset_short: { slug: "oil-reset-short", h1: "頭皮がべたつくショートヘアのシャンプーの選び方" },
   oil_reset_long:  { slug: "oil-reset-long",  h1: "頭皮がべたつくミディアム〜ロングヘアのシャンプーの選び方" },
   repair_mode:     { slug: "repair-mode",     h1: "ブリーチ毛のシャンプーの選び方" },
-  curl_repair:     { slug: "curl-repair",     h1: "縮毛矯正・パーマをした、くせ毛のシャンプーの選び方" },
+  curl_repair:     { slug: "curl-repair",     h1: "縮毛矯正・パーマをした、くせ毛のシャンプーの選び方",
+    // 2026-12-02 本人GO：題名は「検索でよく打たれる言葉」（縮毛矯正・おすすめ・シャンプー・美容師・市販）を前に。
+    // 商品5本にサロン専売は無いが楽天専売が1本あるので「市販・通販」。n は載せている商品の数（自動）
+    title: (n) => `縮毛矯正・パーマ後におすすめのシャンプー｜美容師が成分で選んだ市販・通販の${n}本`,
+    byline: true,
+    // 答えは本人の言葉（2026-12-02）：仕上げのトリートメントで髪を等電点に戻してから帰す→当日・市販のシャンプーも大丈夫。
+    // 商品名（仕上げの薬剤）は出さない／等電点のpHの数字は書かない（通説と研究値がずれる）
+    faq: [
+      { q: "縮毛矯正をした日に、シャンプーしても大丈夫ですか？",
+        a: "橋元の縮毛矯正では、当日からシャンプーして大丈夫です。仕上げのトリートメントで、髪を「等電点」（髪がいちばん安定する、弱い酸性の状態）に戻してからお帰りいただくためです。ほかのサロンで施術した方は、薬や仕上げのやり方によって答えが変わるので、担当の美容師さんの案内に合わせてください。" },
+      { q: "縮毛矯正をした髪に、市販のシャンプーで大丈夫ですか？",
+        a: "大丈夫です。橋元の縮毛矯正では、仕上げのトリートメントで、髪を「等電点」に戻しています。薬の影響で不安定になった髪をこの状態に戻してからお帰りいただくので、シャンプーのような刺激のあるものを使っても大丈夫です、とお伝えしています。ほかのサロンで縮毛矯正をした方は、仕上げにどんな処理をしたか、担当の美容師さんに聞いてみてください。" },
+    ] },
   silk_restore:    { slug: "silk-restore",    h1: "縮毛矯正・パーマをした、直毛のシャンプーの選び方" },
-  smooth_wave:     { slug: "smooth-wave",     h1: "くせ毛・うねり・広がりが気になる髪のシャンプーの選び方" },
+  smooth_wave:     { slug: "smooth-wave",     h1: "くせ毛・うねり・広がりが気になる髪のシャンプーの選び方",
+    title: (n) => `くせ毛・うねりにおすすめのシャンプー｜美容師が成分で選んだ市販・通販の${n}本`,
+    byline: true,
+    faq: [
+      { q: "市販のシャンプーで、くせ毛はまっすぐになりますか？",
+        a: "シャンプーだけで、くせ毛がまっすぐになることはありません。くせは髪の内側の形から来ているからです。シャンプーでできるのは、うねりや広がりを目立ちにくくして、まとまりやすくすることです。まっすぐにしたい場合は、縮毛矯正などの施術が必要です。" },
+      { q: "くせ毛に、アミノ酸シャンプーは合いますか？",
+        a: "洗う力がおだやかなので、乾燥しやすいくせ毛には合いやすいです。ただ、「アミノ酸系」と書かれていても、強い洗浄成分が一緒に入っていることがあります。成分表の前の方に何が書いてあるかを見るのが大切です。" },
+    ] },
   aqua_sensitive:  { slug: "aqua-sensitive",  h1: "カラーやパーマをしていない髪（バージン毛）のシャンプーの選び方" },
   bare_skin:       { slug: "bare-skin",       h1: "カラーをしている髪（軽いダメージ）のシャンプーの選び方" },
   vital_aging:     { slug: "vital-aging",     h1: "年齢とともにハリ・コシが減ってきた髪のシャンプーの選び方" },
   volume_grace:    { slug: "volume-grace",    h1: "細い髪・少ない毛量でボリュームがほしい人のシャンプーの選び方" },
 };
+// byline: true のページは見出しの下に置く1文（説明文 description にも使う）。「全成分から採点」は有料noteに書いた選び方と同じ
+const BYLINE_LEAD = "原宿の美容師・橋元リョウイチが、市販・通販で買えるシャンプーを全成分から採点して";
 const charImg = (key) => "/char-" + key.replace(/_/g, "-") + ".webp";
 const typeUrl = (key) => "/shampoo/type/" + TYPE_PAGES[key].slug + "/";
 
@@ -137,13 +159,26 @@ function renderTypePage(key, TYPES) {
   const t = TYPES[key];
   const cfg = TYPE_PAGES[key];
   const url = SITE + typeUrl(key);
-  const title = `${cfg.h1}｜${t.title}タイプ｜シャンプー診断 Hair Identity`;
+  const shown = t.products.filter((p) => !p.secondaryOnly);
+  // cfg.title があるページは、検索でよく打たれる言葉を前にした題名にする（タイプ名は見出しの下に出るので題名からは外す）
+  const titleMain = cfg.title ? cfg.title(shown.length) : null;
+  const title = titleMain ? `${titleMain}｜シャンプー診断 Hair Identity` : `${cfg.h1}｜${t.title}タイプ｜シャンプー診断 Hair Identity`;
+  const ogTitle = titleMain || `${cfg.h1}｜${t.title}`;
   const firstAdvice = (t.advice.find((s) => !s.startsWith("※")) || "").replace(/\s+/g, " ");
-  const descFull = `${t.title}（${t.sub}）タイプのケアのポイントと、候補になるシャンプー。${firstAdvice}`;
+  const descFull = cfg.byline
+    ? `${BYLINE_LEAD}選んだ${shown.length}本と、${t.title}（${t.sub}）タイプのケアのポイント。${firstAdvice}`
+    : `${t.title}（${t.sub}）タイプのケアのポイントと、候補になるシャンプー。${firstAdvice}`;
   const description = descFull.length > 118 ? descFull.slice(0, 118) + "…" : descFull;
   const advice = t.advice.filter((s) => !s.startsWith("※")).map((s) => `<li>${esc(s)}</li>`).join("\n");
   const notes = t.advice.filter((s) => s.startsWith("※")).map((s) => `<p class="note">${esc(s)}</p>`).join("\n");
-  const products = t.products.filter((p) => !p.secondaryOnly).map((p) =>
+  const faqItems = cfg.faq || [];
+  // 1文・よくある質問があるページにだけ見た目の指定を足す（ほかのページの中身は変えない）
+  const extraCss = (cfg.byline ? "\n.by{font-size:.86rem;color:var(--gold-d);margin-top:.8rem;line-height:1.7;word-break:auto-phrase}" : "")
+    + (faqItems.length ? "\n.faq h3{font-size:.98rem;font-weight:500;color:var(--char);margin:1.4rem 0 .4rem;line-height:1.6}\n.faq p{font-size:.92rem;word-break:auto-phrase}" : "");
+  const faqHtml = faqItems.length
+    ? `<h2>よくある質問</h2>\n<div class="faq">\n${faqItems.map((f) => `<h3>Q. ${esc(f.q)}</h3>\n<p>${esc(f.a)}</p>`).join("\n")}\n</div>\n`
+    : "";
+  const products = shown.map((p) =>
     `<li><span class="pn">${esc(p.name)}</span>${p.forWhom ? `<span class="pw">${esc(p.forWhom)}</span>` : ""}${p.desc ? `<span class="pd">${esc(p.desc)}</span>` : ""}</li>`
   ).join("\n");
   const others = Object.keys(TYPE_PAGES).filter((k) => k !== key).map((k) =>
@@ -169,6 +204,11 @@ function renderTypePage(key, TYPES) {
       "author": { "@id": SITE + "/#person" },
     },
   ];
+  if (faqItems.length) ld.push({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faqItems.map((f) => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } })),
+  });
   return `<!DOCTYPE html>
 <!-- このページは scripts/build-seo-pages.js が shampoo/index.html の TYPES から書き出したもの。直接直さないこと -->
 <html lang="ja">
@@ -187,7 +227,7 @@ function renderTypePage(key, TYPES) {
 <meta name="theme-color" content="#B8965A">
 <meta property="og:type" content="article">
 <meta property="og:url" content="${url}">
-<meta property="og:title" content="${esc(cfg.h1)}｜${esc(t.title)}">
+<meta property="og:title" content="${esc(ogTitle)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${SITE}/og-image.jpg?v=3">
 <meta property="og:image:width" content="1200">
@@ -219,7 +259,7 @@ main{max-width:680px;margin:0 auto;padding:1.4rem 1.5rem 3rem}
 h1{font-size:1.35rem;font-weight:500;color:var(--char);line-height:1.55;margin:.4rem 0 .6rem}
 .type{font-family:var(--serif);font-size:1.3rem;color:var(--char)}
 .type span{display:block;font-family:var(--sans);font-size:.82rem;color:var(--muted)}
-.lead{margin:1.2rem 0}
+.lead{margin:1.2rem 0}${extraCss}
 h2{font-size:1.08rem;font-weight:500;color:var(--char);margin:2.4rem 0 .9rem;padding-left:.7rem;border-left:2px solid var(--gold)}
 .alert{background:#fdf3ef;border:1px solid #e8c9bd;color:#8a4a3a;border-radius:var(--r);padding:.8rem 1rem;font-size:.88rem;margin:1rem 0}
 ol.advice{padding-left:1.4em}
@@ -251,7 +291,7 @@ footer a{color:var(--muted)}
 <p class="eye">${esc(t.badge)}</p>
 <h1>${esc(cfg.h1)}</h1>
 <p class="type">${esc(t.title)}<span>${esc(t.sub)}</span></p>
-</div>
+${cfg.byline ? `<p class="by">${esc(BYLINE_LEAD)}選びました。</p>\n` : ""}</div>
 <p class="lead">シャンプー診断「Hair Identity」の11タイプのひとつ、<b>${esc(t.title)}</b>（${esc(t.sub)}）のケアの考え方と、候補になるシャンプーをまとめました。どのシャンプーが1位になるかは、なりたい仕上がり（しっとり・サラサラ・ボリュームなど）や頭皮の状態で変わります。11問の診断で、あなたの答えに合う順に並べられます。</p>
 ${t.alert ? `<p class="alert">${esc(t.alert)}</p>\n` : ""}<h2>${esc(t.title)}タイプのケアのポイント</h2>
 <ol class="advice">
@@ -263,7 +303,7 @@ ${notes}
 ${products}
 </ul>
 <p class="note">並び順と1位は、11問の答えで決まります。購入ページへのリンクは、診断の結果画面にあります。</p>
-<div class="cta">
+${faqHtml}<div class="cta">
 <p>自分がこのタイプかどうか、どれが1位になるかを確かめる</p>
 <a class="btn" href="/shampoo/">11問のシャンプー診断をはじめる（無料）</a>
 </div>
