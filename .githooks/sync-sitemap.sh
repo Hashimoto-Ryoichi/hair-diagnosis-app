@@ -9,7 +9,7 @@
 #   2026-07-30 に人間（AI含む）が再び忘れたため、機械で止めることにした。
 #
 # 発火条件: sitemap.xml に載っているページ（トップ index.html・shampoo/index.html・
-#   nanopico/index.html・shampoo/type/*/index.html）がステージされているコミットのみ（pre-commit 側で判定）。
+#   nanopico/index.html・straight/index.html・shampoo/type/*/index.html）がステージされているコミットのみ（pre-commit 側で判定）。
 #   ドキュメントだけの変更で日付を動かすと、更新実態と申告がまた食い違うため。
 #   （2026-12-03までは shampoo/index.html のときだけだった＝11タイプのページだけの修正で日付が動かなかった）
 

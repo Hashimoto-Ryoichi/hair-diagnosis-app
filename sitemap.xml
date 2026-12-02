@@ -18,6 +18,12 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://hashimoto-ryoichi.com/straight/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
   <!-- TYPE-PAGES:START（scripts/build-seo-pages.js が書き出す） -->
   <url>
     <loc>https://hashimoto-ryoichi.com/shampoo/type/skin-alert/</loc>

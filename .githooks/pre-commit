@@ -20,13 +20,13 @@ if git diff --cached --name-only | grep -q '^shampoo/index\.html$'; then
   rm -f "$tmp"
 fi
 root=$(git rev-parse --show-toplevel)
-# sitemap.xml に載っているページ（トップ・/shampoo/・/nanopico/・11タイプのページ）を直したコミットでは、
+# sitemap.xml に載っているページ（トップ・/shampoo/・/nanopico/・/straight/・11タイプのページ）を直したコミットでは、
 # sitemap.xml の lastmod を今日に揃えてコミットに含める。
 # （Amazon審査の「60日以内に更新」基準に対し、更新実態と申告がズレるのを機械で防ぐ）
 # 2026-12-03：以前は shampoo/index.html のときだけ動いていたため、11タイプのページだけ直した
 #   コミット（2c135e2・ad6a9b0）で日付が 12/2 のまま残った。載っている全ページを対象にした。
 #   ページを sitemap.xml に足したら、ここの一覧にも足すこと。
-if git diff --cached --name-only | grep -Eq '^(index\.html|shampoo/index\.html|nanopico/index\.html|shampoo/type/[^/]+/index\.html)$'; then
+if git diff --cached --name-only | grep -Eq '^(index\.html|shampoo/index\.html|nanopico/index\.html|straight/index\.html|shampoo/type/[^/]+/index\.html)$'; then
   if ! "$root/.githooks/sync-sitemap.sh"; then
     echo "✗ pre-commit: sitemapのlastmod同期に失敗。コミットを中止しました。" >&2
     exit 1
