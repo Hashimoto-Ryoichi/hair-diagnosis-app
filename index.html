@@ -121,6 +121,8 @@ p+p{margin-top:1.2em}
 /* メニュー */
 .pick{font-family:var(--en);font-size:12px;letter-spacing:.28em;color:var(--gold);margin-bottom:14px}
 .menus{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+/* 3枚目（白髪染め・2026-12-03追加）はパソコンでは2段目で横いっぱい。3列にすると「ナノピコトリートメント」が収まらず幅がそろわないため */
+.menus .mc:nth-child(3):last-child{grid-column:1/-1}
 .mc{background:var(--card);padding:32px 28px;display:flex;flex-direction:column;border:1px solid var(--line);position:relative;transition:box-shadow .3s}
 .mc:hover{box-shadow:0 10px 30px rgba(59,48,39,.08)}
 .mc::before{content:"";position:absolute;left:28px;right:28px;top:0;border-top:2px solid var(--gold)}
@@ -492,6 +494,13 @@ footer a{color:var(--gold-l)}
         <h3>縮毛矯正（カット込み）</h3>
         <p>根元・中間・毛先で薬剤を塗り分け、「まっすぐ」より「扱いやすい」を目指します。</p>
         <div class="pr">¥24,200<i class="tl">〜</i><small>カット込み</small></div>
+        <div class="more">くわしく見る →</div>
+      </a>
+      <a class="mc fu" href="/gray/" data-track="menu_gray">
+        <div class="tag">白髪をなじませる</div>
+        <h3>白髪染め</h3>
+        <p>しっかり染めるか、色落ちを活かしてハイライトっぽく見せるか。仕上がりの好みで、白髪染めを使い分けます。</p>
+        <div class="pr">¥7,700<i class="tl">〜</i><small>カット別</small></div>
         <div class="more">くわしく見る →</div>
       </a>
     </div>
