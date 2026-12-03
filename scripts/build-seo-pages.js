@@ -262,7 +262,8 @@ function renderTypePage(key, TYPES) {
   const shown = t.products.filter((p) => !p.secondaryOnly);
   // cfg.title があるページは、検索でよく打たれる言葉を前にした題名にする（タイプ名は見出しの下に出るので題名からは外す）
   const titleMain = cfg.title ? cfg.title(shown.length) : null;
-  const title = titleMain ? `${titleMain}｜シャンプー診断 Hair Identity` : `${cfg.h1}｜${t.title}タイプ｜シャンプー診断 Hair Identity`;
+  // 2026-12-03 名前を「成分で選ぶシャンプー診断」に（Hair Identityは画面の上に小さく残す）
+  const title = titleMain ? `${titleMain}｜成分で選ぶシャンプー診断` : `${cfg.h1}｜${t.title}タイプ｜成分で選ぶシャンプー診断`;
   const ogTitle = titleMain || `${cfg.h1}｜${t.title}`;
   const firstAdvice = (t.advice.find((s) => !s.startsWith("※")) || "").replace(/\s+/g, " ");
   const descFull = cfg.byline
@@ -392,7 +393,7 @@ footer a{color:var(--muted)}
 </style>
 </head>
 <body>
-<header class="top"><a href="/shampoo/"><span>シャンプー診断</span>Hair Identity</a></header>
+<header class="top"><a href="/shampoo/"><span>Hair Identity</span>成分で選ぶシャンプー診断</a></header>
 <main>
 <nav class="crumb" aria-label="現在地"><a href="/">橋元リョウイチ</a> › <a href="/shampoo/">シャンプー診断</a> › ${esc(t.title)}</nav>
 <div class="hero">
@@ -401,7 +402,7 @@ footer a{color:var(--muted)}
 <h1>${esc(cfg.h1)}</h1>
 <p class="type">${esc(t.title)}<span>${esc(t.sub)}</span></p>
 ${cfg.byline ? `<p class="by">${esc(BYLINE_LEAD)}選びました。</p>\n` : ""}</div>
-<p class="lead">シャンプー診断「Hair Identity」の11タイプのひとつ、<b>${esc(t.title)}</b>（${esc(t.sub)}）のケアの考え方と、候補になるシャンプーをまとめました。どのシャンプーが1位になるかは、なりたい仕上がり（しっとり・サラサラ・ボリュームなど）や頭皮の状態で変わります。11問の診断で、あなたの答えに合う順に並べられます。</p>
+<p class="lead">成分で選ぶシャンプー診断の11タイプのひとつ、<b>${esc(t.title)}</b>（${esc(t.sub)}）のケアの考え方と、候補になるシャンプーをまとめました。どのシャンプーが1位になるかは、なりたい仕上がり（しっとり・サラサラ・ボリュームなど）や頭皮の状態で変わります。11問の診断で、あなたの答えに合う順に並べられます。</p>
 ${t.alert ? `<p class="alert">${esc(t.alert)}</p>\n` : ""}<h2>${esc(t.title)}タイプのケアのポイント</h2>
 <ol class="advice">
 ${advice}
