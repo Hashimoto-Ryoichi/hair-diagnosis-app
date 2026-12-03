@@ -52,6 +52,14 @@ function loadTypes(src) {
   return f("stub-r1/", "stub-r2", (id) => "stub/" + id).TYPES;
 }
 
+// ---- アプリ本体から髪熟語（かみじゅくご）の字を取り出す（2026-12-03）。表を手で写すと食い違うため ----
+function loadJukugo(src) {
+  const start = src.indexOf("const JUKUGO_SCALP=");
+  const end = src.indexOf("function getHairJukugo(");
+  if (start < 0 || end < 0 || end <= start) throw new Error("shampoo/index.html から髪熟語の字を取り出せません（JUKUGO_SCALP〜getHairJukugo の目印が変わった？）");
+  return new Function(src.slice(start, end) + "\nreturn {JUKUGO_SCALP, JUKUGO_THICK, JUKUGO_HAIR};")();
+}
+
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // ---- タイプごとの見出し（検索で使われる言葉）。タイプ名・説明・ケア・商品はアプリの TYPES から取る ----
@@ -194,9 +202,18 @@ const charImg = (key) => "/char-" + key.replace(/_/g, "-") + ".webp";
 const typeUrl = (key) => "/shampoo/type/" + TYPE_PAGES[key].slug + "/";
 
 // ---- よくある質問（画面の文と構造化データの両方をここから作る） ----
-const FAQ = [
+// 髪熟語の例（乾細潤艶）は、アプリの字の表から作る＝字を直しても食い違わない
+const jkExample = (J) => {
+  const parts = [J.JUKUGO_SCALP.dry.now, J.JUKUGO_THICK.thin, J.JUKUGO_SCALP.dry.want, J.JUKUGO_HAIR.gloss];
+  return { code: parts.map((p) => p[0]).join(""), yomi: parts.map((p) => p[1]).join("") };
+};
+const buildFaq = (J) => {
+  const ex = jkExample(J);
+  return [
   { q: "シャンプー診断は無料ですか？登録は必要ですか？",
     a: "無料です。会員登録やメールアドレスの入力もいりません。11問に答えると、その場で結果が出ます。所要時間は約2〜3分です。" },
+  { q: "髪熟語（かみじゅくご）とは何ですか？",
+    a: `診断の結果に出る、あなたの頭皮と髪を表す漢字4文字です。前の2文字が「今の頭皮」と「髪の太さ」、後ろの2文字が「なりたい頭皮」と「なりたい髪」を表します。たとえば「${ex.code}（${ex.yomi}）」は、カサつきやすい頭皮と細い髪に、うるおいとつやを与えるケアが合う、という意味です。組み合わせは全部で75通りあります。` },
   { q: "売りたい商品が上に出るのではないですか？",
     a: "並び順は、11問の答えと、商品ごとの全成分から付けた点数で決まります。Amazon・楽天のリンクから購入されると紹介料が入る仕組みはありますが、紹介料は点数に入っていません。また、どの答えでも1位にならない商品は載せない方針にしています。" },
   { q: "AIが診断しているのですか？",
@@ -207,10 +224,24 @@ const FAQ = [
     a: "赤みや湿疹があるときは、シャンプーを選ぶ前に皮膚科の受診をおすすめします。シャンプーは薬ではないので、症状そのものを治すことはできません。診断では、頭皮への刺激を減らす方向のシャンプーをご提案します。" },
   { q: "診断のあと、美容師に相談できますか？",
     a: "できます。東京・原宿（明治神宮前）のGO TODAY SHAiRE SALON 原宿本店で、橋元リョウイチが担当しています。ご相談・ご予約はLINEで受け付けています。" },
-];
+  ];
+};
 
 // ---- ① /shampoo/ の「シャンプー診断について」 ----
-function renderAbout(TYPES) {
+function renderAbout(TYPES, J) {
+  const FAQ = buildFaq(J);
+  const ex = jkExample(J);
+  // 髪熟語の表：何文字目ごとに、字（読み）と意味。3文字目は1文字目から決まるので、同じ字は1回だけ並べる
+  const uniq = (arr) => arr.filter((p, i) => arr.findIndex((q) => q[0] === p[0]) === i);
+  const cell = (arr) => uniq(arr).map((p) => `<span class="nw">${esc(p[0])}（${esc(p[1])}）${esc(p[2])}</span>`).join("<br>");
+  const scalpKeys = Object.keys(J.JUKUGO_SCALP);
+  const jkRows = [
+    ["1文字目", "今の頭皮", scalpKeys.map((k) => J.JUKUGO_SCALP[k].now)],
+    ["2文字目", "髪の太さ", Object.values(J.JUKUGO_THICK)],
+    ["3文字目", "なりたい頭皮", scalpKeys.map((k) => J.JUKUGO_SCALP[k].want)],
+    ["4文字目", "なりたい髪", Object.values(J.JUKUGO_HAIR)],
+  ].map(([n, what, arr]) => `<tr><th scope="row">${n}<span>${what}</span></th><td>${cell(arr)}</td></tr>`).join("\n");
+  const pairs = scalpKeys.map((k) => `${J.JUKUGO_SCALP[k].now[0]}→${J.JUKUGO_SCALP[k].want[0]}`).join("、");
   const types = Object.keys(TYPE_PAGES).map((k) => {
     const t = TYPES[k];
     return `<li><a href="${typeUrl(k)}"><img src="${charImg(k)}" alt="" width="896" height="1200" loading="lazy" decoding="async"><span class="t">${esc(t.title)}</span><span class="s">${esc(t.sub)}</span></a></li>`;
@@ -226,6 +257,7 @@ function renderAbout(TYPES) {
 <p>11の質問に答えると、髪と頭皮の状態から、あなたに合うシャンプーの選び方がわかります。無料・登録不要で、所要時間は約2〜3分です。</p>
 <ul class="seo-list">
 <li><b>髪と頭皮のタイプ</b>：11のタイプのうち、どれにあたるか</li>
+<li><b>髪熟語（かみじゅくご）</b>：今の頭皮と髪、なりたい頭皮と髪を表す漢字4文字</li>
 <li><b>回答のまとめ</b>：答えから見えた、今の髪と頭皮の状態</li>
 <li><b>ケアのポイント</b>：洗い方・乾かし方など、毎日のケアの考え方</li>
 <li><b>合うシャンプー</b>：答えに合う順に並べた候補（Amazon・楽天で見られます）</li>
@@ -235,6 +267,16 @@ function renderAbout(TYPES) {
 <ul class="seo-types">
 ${types}
 </ul>
+<h2 id="kamijukugo">髪熟語（かみじゅくご）とは</h2>
+<p>診断の結果に出る、あなたの頭皮と髪を表す漢字4文字です。前の2文字が「今の頭皮」と「髪の太さ」、後ろの2文字が「なりたい頭皮」と「なりたい髪」を表します。たとえば<span class="nw">「${esc(ex.code)}（${esc(ex.yomi)}）」</span>は、カサつきやすい頭皮と細い髪に、うるおいとつやを与えるケアが合う、という意味です。</p>
+<p>11のタイプが「合うシャンプーの方向」を表すのに対して、髪熟語は「あなたの頭皮と髪そのもの」を表します。同じタイプでも、髪熟語は人によって変わります。組み合わせは全部で75通りです。</p>
+<table class="seo-jk">
+<caption>髪熟語の字と読み方</caption>
+<tbody>
+${jkRows}
+</tbody>
+</table>
+<p class="seo-note">3文字目は、1文字目から決まります（${esc(pairs)}）。4文字目は、なりたい髪をいくつか選んだときは、最初に選んだものになります。後ろの2文字は、シャンプーなどの化粧品で目指せること（うるおいを与える・つやを与えるなど）から選んでいます。</p>
 <h2>診断のしくみ</h2>
 <p>シャンプーの中身で、水の次に多いのが洗浄成分（界面活性剤）です。同じ「アミノ酸系」と書かれていても、ほかの洗浄成分との組み合わせや補修成分で、洗い上がりは大きく変わります。</p>
 <p>この診断では、載せているシャンプー1本ずつの全成分（配合の順番）を確かめ、洗浄力・低刺激性・しっとり度・補修力・特化の強さの5つの軸で点数を付けています。11問の答えから「今の髪に合う目標」を決め、その目標に近い順に並べます。同じタイプでも、しっとりさせたいか、サラサラにしたいかで1位は入れ替わります。</p>
@@ -447,6 +489,7 @@ function main() {
   const app = readFile(APP);
   if (app == null) { console.error("✗ " + APP + " が読めません"); process.exit(1); }
   const TYPES = loadTypes(app);
+  const J = loadJukugo(app);
   for (const k of Object.keys(TYPES)) if (!TYPE_PAGES[k]) { console.error(`✗ TYPES に新しいタイプ「${k}」があります。scripts/build-seo-pages.js の TYPE_PAGES に見出しを足してください`); process.exit(1); }
   for (const k of Object.keys(TYPE_PAGES)) if (!TYPES[k]) { console.error(`✗ TYPE_PAGES の「${k}」がアプリの TYPES にありません`); process.exit(1); }
 
@@ -454,7 +497,7 @@ function main() {
   const si = app.indexOf(S), ei = app.indexOf(E);
   if (si < 0 || ei < 0 || ei < si) { console.error("✗ " + APP + " に SEO-ABOUT の目印がありません"); process.exit(1); }
   const startTagEnd = app.indexOf("-->", si) + 3;
-  const newApp = app.slice(0, startTagEnd) + "\n" + renderAbout(TYPES) + "\n" + app.slice(ei);
+  const newApp = app.slice(0, startTagEnd) + "\n" + renderAbout(TYPES, J) + "\n" + app.slice(ei);
 
   const outputs = [[APP, newApp]];
   for (const k of Object.keys(TYPE_PAGES)) outputs.push([`shampoo/type/${TYPE_PAGES[k].slug}/index.html`, renderTypePage(k, TYPES)]);
