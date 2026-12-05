@@ -15,6 +15,17 @@ check-affiliate.sh は「書式が正しいか」しか見ない（ネットワ�
     python3 scripts/audit-amazon-links.py             # 全ASIN＋商品画像を点検
     python3 scripts/audit-amazon-links.py --no-images # 画像検査を省く
     python3 scripts/audit-amazon-links.py --rakuten   # 楽天URLの到達性も点検（時間がかかる）
+    python3 scripts/audit-amazon-links.py --no-images --accept=B0XXXXXXXX,B0YYYYYYYY
+                                                      # 目で確かめた題名を記録し直す（ALL で全件）
+
+題名の照合（2026-12-05追加）:
+  Amazonの商品ページは、ASINはそのままで中身が別の商品に付け替わることがある。
+  2026-12-05、&honey Rich リュクスリペアのASINが「カラー コントロールリペア」に、
+  unu ウヌボレストレートのASINが「ウヌボレグロッシー」に変わっていたのを見つけた。
+  どちらもページは開き在庫もあったので、生存・在庫の点検では素通りしていた。
+  → 目で確かめた題名を scripts/amazon-titles.json に記録し、毎回いまの題名と比べる。
+    題名が変わったら「要確認」として旧・新の題名を並べて出す。同じ商品なら --accept で
+    記録し直し、別の商品ならASINを差し替える。
 
 終了コード: 問題が1件でもあれば 1。
 月1回程度、また商品追加・ASIN差し替えのタイミングで回すこと。
@@ -27,9 +38,11 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(REPO, "shampoo", "index.html")
+TITLES = os.path.join(REPO, "scripts", "amazon-titles.json")
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/125.0 Safari/537.36")
 
@@ -38,17 +51,47 @@ def fetch(url, tries=3):
     """URLを取得して本文を返す。取れなければ空文字。"""
     for attempt in range(tries):
         try:
+            # 2026-12-05：頼んでいなくても gzip で返すようになり、text=True だと読めずに止まった。
+            # --compressed で展開させ、文字化けがあっても止まらないよう bytes で受けて読む
             r = subprocess.run(
-                ["curl", "-s", "-L", "--max-time", "40",
+                ["curl", "-s", "-L", "--compressed", "--max-time", "40",
                  "-H", "User-Agent: " + UA,
                  "-H", "Accept-Language: ja-JP,ja;q=0.9", url],
-                capture_output=True, text=True, timeout=50)
+                capture_output=True, timeout=50)
             if r.stdout:
-                return r.stdout
+                return r.stdout.decode("utf-8", errors="ignore")
         except subprocess.TimeoutExpired:
             pass
         time.sleep(3)
     return ""
+
+
+def norm_title(t):
+    """題名の比較用：全角半角・空白・大文字小文字の違いは同じとみなす。"""
+    t = unicodedata.normalize("NFKC", t or "").lower()
+    return re.sub(r"\s+", "", t)
+
+
+def load_titles():
+    if not os.path.exists(TITLES):
+        return {}
+    with open(TITLES, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_titles(data):
+    with open(TITLES, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(data.items())), f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
+def accept_arg():
+    """--accept=ALL か --accept=ASIN,ASIN を読む。無ければ None。"""
+    for a in sys.argv[1:]:
+        if a.startswith("--accept="):
+            v = a.split("=", 1)[1].strip()
+            return "ALL" if v.upper() == "ALL" else {x.strip() for x in v.split(",") if x.strip()}
+    return None
 
 
 def load_products():
@@ -84,6 +127,9 @@ process.stdout.write(JSON.stringify([...seen.values()]));
 def audit_amazon(products):
     problems = []
     targets = [p for p in products if p["amz"]]
+    titles = load_titles()
+    accept = accept_arg()
+    seen_now = {}
     print("Amazon ASIN %d件を点検します（1件あたり約2秒）\n" % len(targets))
 
     for p in targets:
@@ -109,12 +155,38 @@ def audit_amazon(products):
         else:
             status = "OK"
 
+        # 題名の照合：記録と違えば、別の商品に付け替わった可能性がある
+        seen_now[p["amz"]] = {"title": title, "name": p["name"]}
+        rec = titles.get(p["amz"])
+        if accept == "ALL" or (isinstance(accept, set) and p["amz"] in accept):
+            pass  # このあと記録し直す
+        elif rec is None:
+            problems.append((p["amz"], p["name"], "題名が未記録",
+                             title + "（目で確かめてから --accept=%s）" % p["amz"]))
+            print("?? %s 題名が未記録 | %s\n     → %s" % (p["amz"], p["name"][:34], title[:58]))
+        elif norm_title(rec["title"]) != norm_title(title):
+            problems.append((p["amz"], p["name"], "題名が変わった（別の商品に付け替わった可能性）",
+                             "前: %s ／ 今: %s" % (rec["title"][:70], title[:70])))
+            print("!! %s 題名が変わった | %s\n     前 → %s\n     今 → %s" % (
+                p["amz"], p["name"][:34], rec["title"][:58], title[:58]))
+
         if status != "OK":
             problems.append((p["amz"], p["name"], status, title))
         print("%s %s %-8s ¥%-7s | %s\n     → %s" % (
             "ok" if status == "OK" else "NG", p["amz"], status,
             price[0] if price else "-", p["name"][:34], title[:58]))
         time.sleep(1.0)
+
+    if accept:
+        keep = {a: v for a, v in titles.items() if a in {p["amz"] for p in targets}}
+        for a, v in seen_now.items():
+            if accept == "ALL" or a in accept:
+                if v["title"] != "(取得不可)":
+                    keep[a] = {"title": v["title"], "name": v["name"],
+                               "checked": time.strftime("%Y-%m-%d")}
+        save_titles(keep)
+        print("\n題名を記録しました（%d件）: %s" % (
+            len(keep), os.path.relpath(TITLES, REPO)))
 
     return problems
 
@@ -260,7 +332,9 @@ def main():
     for asin, name, status, title in problems:
         print("  [%s] %s — %s" % (status, name, asin))
         print("        リンク先: %s" % title)
-    print("\n在庫切れは一時的なこともあります。数日おいて戻らなければ、"
+    print("\n「題名が変わった」は旧・新の題名を見比べる。宣伝文句が変わっただけの同じ商品なら"
+          " --accept=ASIN で記録し直す。別の商品なら、同じ商品の正しいASINに差し替える。")
+    print("在庫切れは一時的なこともあります。数日おいて戻らなければ、"
           "同じ商品の別ASIN（本体/詰め替え/セット）に差し替えてください。")
     print("差し替えたら静的商品一覧の <li> と <summary> の件数も直し、"
           "sh .githooks/check-affiliate.sh shampoo/index.html を通すこと。")
