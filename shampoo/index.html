@@ -210,6 +210,32 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .jk-rows .nw{white-space:nowrap}
 .jk-ar{color:var(--gold)}
 @media (max-width:519px){.jk-t>.nw{display:block}.jk-t>wbr{display:none}} /* スマホは「今」と「→ なりたい」を2行にそろえる（頭皮の行だけ折り返して形がばらつくのを防ぐ） */
+/* 1位の商品の下の5角形（あなたに必要な目安 × 1位の商品の成分） */
+.why-box{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:1.1rem 1rem 1rem;margin:1.2rem 0 .4rem}
+.why-eyebrow{font-size:.68rem;letter-spacing:.16em;color:var(--gold);text-align:center;margin:0}
+.why-ttl{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;font-size:1.12rem;color:var(--char);text-align:center;margin:.15rem 0 .35rem;line-height:1.5}
+.why-sub{font-size:.76rem;color:var(--muted);text-align:center;margin:0;line-height:1.7}
+.why-sub .nw{white-space:nowrap;display:inline-block;margin:0 .35rem}
+.why-ttl .nw{white-space:nowrap;display:inline-block}
+.why-sw{display:inline-block;width:.85rem;height:.6rem;border-radius:2px;vertical-align:-.05rem;margin-right:.3rem}
+.why-sw.need{background:rgba(184,149,106,.35);border:1.5px solid var(--gold)}
+.why-sw.prod{background:rgba(40,34,28,.06);border:1.5px solid var(--char)}
+.why-svg{display:block;width:100%;max-width:330px;height:auto;margin:.2rem auto 0}
+.why-grid{fill:#FBF8F3;stroke:rgba(184,149,106,.35);stroke-width:1}
+.why-grid.alt{fill:#fff}
+.why-axis{stroke:rgba(184,149,106,.35);stroke-width:1}
+.why-need{fill:rgba(184,149,106,.35);stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
+.why-prod{fill:rgba(40,34,28,.06);stroke:var(--char);stroke-width:2;stroke-linejoin:round}
+.why-dot-need{fill:var(--gold)}
+.why-dot-prod{fill:var(--char)}
+.why-lbl{font-size:12.5px;font-weight:600;fill:var(--char2);font-family:var(--sans)}
+.why-lbl-sub{font-size:10.5px;font-weight:400;fill:var(--muted)}
+.why-reason{font-size:.82rem;line-height:1.75;color:var(--char2);background:#FBF8F3;border-radius:6px;padding:.6rem .75rem;margin:.5rem 0 0}
+.why-reason b{color:var(--gold-d);margin-right:.5rem}
+.why-gap{font-size:.78rem;line-height:1.6;color:#a86a48;margin:.45rem 0 0}
+.why-dl{display:grid;grid-template-columns:auto 1fr;column-gap:.8rem;row-gap:.2rem;font-size:.76rem;line-height:1.6;margin:.8rem 0 0;padding-top:.6rem;border-top:1px dashed var(--border)}
+.why-dl dt{color:var(--gold-d);font-weight:600;white-space:nowrap}
+.why-dl dd{margin:0;color:var(--muted)}
 .alert-box{background:#fff8f5;border:1px solid #f5c8b0;border-radius:var(--r);padding:1rem;margin-bottom:1.5rem;font-size:.92rem;color:#8a4020;line-height:1.7}
 .prod-hd{font-family:var(--serif);font-size:1.2rem;font-weight:300;color:var(--char);margin-bottom:.25rem}
 .prod-sub{font-size:.82rem;color:var(--muted);margin-bottom:1.3rem}
@@ -1961,6 +1987,96 @@ function HairJukugo({jk}){
   );
 }
 
+// 1位の商品の下の5角形：「あなたに必要な目安」（desiredProfile）と「1位の商品の成分」（ING_PROFILES）を重ねる（2026-12-09）。
+// 4つの軸は scoreProduct の成分一致の計算そのもの。5つ目は特化の加点（悩みが合えば fl）。軸の名前は全員同じ。
+// 「形が一番近い」とは書かない：順位にはタグなど、グラフに出ない加点もあるため（答え2万通りで約4割は別の商品の方が形が近い）。
+const WHY_AXES=["洗浄力","やさしさ","しっとり感","補修力","特化ケア"];
+const WHY_AXIS_NOTES=["皮脂や汚れを落とす強さ","頭皮への刺激の少なさ","仕上がりの重さ（低いほどさらっと）","傷んだ髪を補う成分の多さ","あなたの悩みに向けた成分の強さ"];
+const WHY_FOCUS_JA={sensitive:"敏感な頭皮",repair:"ダメージ",fungal:"フケ・かゆみ",curl:"うねり",scalp:"頭皮の皮脂",odor:"ニオイ",cool:"すっきり感",gloss:"ツヤ",moisture:"乾燥",light:"軽さ",dryscalp:"頭皮の乾燥",aging:"エイジング",volume:"ボリューム"};
+// 1位の理由に出す答え（scoreProduct のタグ加点と同じ決まりで拾う・見せる順）
+const WHY_REASON_Q=[
+  ["q10","なりたい髪",{moist:"しっとり",smooth:"サラサラ",gloss:"ツヤツヤ",volume:"ボリュームアップ",vdown:"落ち着かせたい"}],
+  ["q6","くせ",{none:"ほぼない",some:"少しある",strong:"強い"}],
+  ["q8","今の髪",{gloss:"ツヤあり",dry:"パサつく",split:"枝毛・きしみ",frizz:"チリつき",spread:"広がる・うねる",flat:"ぺたんとする"}],
+  ["q11","悩み",{dry:"パサつき",repair:"ダメージ",wave:"うねり・広がり",volume:"ボリューム",oily:"ベタつき",aging:"エイジング",gray:"白髪"}],
+  ["q7","施術",{color:"カラー",perm:"パーマ",bleach:"ブリーチ",straight:"縮毛矯正"}],
+  ["q1","頭皮",{dry:"カサつく",normal:"特に気にならない",oily:"ベタつく",mix:"場所で違う",red:"かゆみ・赤み"}],
+  ["q3","髪の太さ",{thin:"細い",normal:"普通",thick:"太い"}],
+  ["q5","髪の変化",{birth:"出産を機に",stable:"まだ大きな変化はない",young:"20代から",early:"30代後半〜40代から",clear:"50代から",strong:"60代以降"}]
+];
+function getWhyChart(product,answers){
+  if(!product) return null;
+  const ing=ING_PROFILES.find(m=>product.name.includes(m.key));
+  if(!ing) return null;
+  const want=desiredProfile(answers);
+  const hit=want.focus.includes(ing.f);
+  const focusKey=hit?ing.f:want.focus[0];
+  const need=[want.wash,want.mild,want.moist,want.repair,focusKey?5:0];
+  const prod=[ing.w,ing.m,ing.o,ing.r,hit?ing.fl:0];
+  // 目安から困る向きに1.5以上外れた所だけ、事実を1行ずつ
+  const gaps=[];
+  if(ing.w-want.wash>=1.5) gaps.push("洗浄力は、あなたの目安より強めです。");
+  if(want.mild-ing.m>=1.5) gaps.push("やさしさは、あなたの目安より控えめです。");
+  if(ing.o-want.moist>=1.5) gaps.push("仕上がりは、あなたの好みより重め（しっとり）です。");
+  else if(want.moist-ing.o>=1.5) gaps.push("仕上がりは、あなたの好みより軽め（さらっと）です。");
+  if(want.repair-ing.r>=1.5) gaps.push("補修力は、あなたの目安より控えめです。");
+  if(focusKey&&!hit) gaps.push(`「${WHY_FOCUS_JA[focusKey]||"お悩み"}」に特化した商品ではありません。`);
+  const reasons=[];
+  const entry=MATCH_TAGS.find(m=>product.name.includes(m.key));
+  if(entry){
+    for(const [q,lbl,names] of WHY_REASON_Q){
+      const tags=entry.tags[q];
+      if(!tags) continue;
+      let v=Array.isArray(answers[q])?answers[q]:(answers[q]?[answers[q]]:[]);
+      if(q==="q7"&&!v.length) v=["none"];
+      const m=v.find(x=>tags.includes(x));
+      if(m&&names[m]) reasons.push(`${lbl}「${names[m]}」`);
+      if(reasons.length>=3) break;
+    }
+  }
+  return{need,prod,focusLabel:focusKey?(WHY_FOCUS_JA[focusKey]||""):"",gaps,reasons};
+}
+function WhyChart({data}){
+  if(!data) return null;
+  const cx=153,cy=116,R=85,n=5,max=5; // 左の「特化ケア」の下に悩みの名前（最大6文字）が入るよう、少し右に寄せている
+  const pt=(i,v)=>{const a=-Math.PI/2+2*Math.PI*i/n;const r=R*Math.max(0,Math.min(max,v))/max;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+  const poly=vals=>vals.map((v,i)=>pt(i,v).map(x=>x.toFixed(1)).join(",")).join(" ");
+  const fmt=vals=>WHY_AXES.map((a,i)=>`${a}${vals[i].toFixed(1)}`).join("・");
+  const dots=(vals,cls)=>vals.map((v,i)=>{const[x,y]=pt(i,v);return h("circle",{key:cls+i,cx:x.toFixed(1),cy:y.toFixed(1),r:3,className:cls});});
+  const reasonTxt=data.reasons.length
+    ?`成分の5つの物差しの点数に、あなたの答え（${data.reasons.join("・")}）に合う点も足して、順位を決めています。`
+    :"成分の5つの物差しの点数をもとに、順位を決めています。";
+  return h("div",{className:"why-box"},
+    h("p",{className:"why-eyebrow"},"WHY THIS SHAMPOO"),
+    h("p",{className:"why-ttl"},h("span",{className:"nw"},"あなたに必要な成分と、"),h("span",{className:"nw"},"この1本")),
+    h("p",{className:"why-sub"},
+      h("span",{className:"nw"},h("span",{className:"why-sw need"}),"あなたに必要な目安"),
+      h("span",{className:"nw"},h("span",{className:"why-sw prod"}),"1位の商品の成分")),
+    h("svg",{viewBox:"0 0 300 222",className:"why-svg",role:"img","aria-label":`あなたに必要な目安：${fmt(data.need)}。1位の商品：${fmt(data.prod)}（5点満点）`},
+      [1,2,3,4,5].map(g=>h("polygon",{key:"g"+g,points:poly([g,g,g,g,g]),className:g%2?"why-grid":"why-grid alt"})),
+      WHY_AXES.map((_,i)=>{const[x,y]=pt(i,max);return h("line",{key:"ax"+i,x1:cx,y1:cy,x2:x.toFixed(1),y2:y.toFixed(1),className:"why-axis"});}),
+      h("polygon",{points:poly(data.need),className:"why-need"}),
+      h("polygon",{points:poly(data.prod),className:"why-prod"}),
+      dots(data.need,"why-dot-need"),
+      dots(data.prod,"why-dot-prod"),
+      WHY_AXES.map((l,i)=>{
+        // 名前は点に重ならない外側へ：上は上・左右は横・下2つは下
+        const[vx,vy]=pt(i,max);
+        const pos=i===0?{x:vx,y:vy-10,a:"middle"}:i===1?{x:vx+8,y:vy+4,a:"start"}:i===4?{x:vx-8,y:vy+4,a:"end"}:{x:vx,y:vy+19,a:"middle"};
+        const sub=i===4&&data.focusLabel?data.focusLabel:null;
+        return h("text",{key:"lb"+i,x:pos.x.toFixed(1),y:pos.y.toFixed(1),textAnchor:pos.a,className:"why-lbl"},
+          l,sub&&h("tspan",{x:pos.x.toFixed(1),dy:"15",className:"why-lbl-sub"},sub));
+      })
+    ),
+    h("p",{className:"why-reason"},h("b",null,"1位の理由"),reasonTxt),
+    data.gaps.map((g,i)=>h("p",{key:"gap"+i,className:"why-gap"},g)),
+    h("dl",{className:"why-dl"},WHY_AXES.map((a,i)=>[
+      h("dt",{key:"t"+i},a),
+      h("dd",{key:"d"+i},i===4&&data.focusLabel?`あなたの悩み（今回：${data.focusLabel}）に向けた成分の強さ`:WHY_AXIS_NOTES[i])
+    ]))
+  );
+}
+
 function ConfidenceBadge({confidence}){
   if(!confidence) return null;
   const{display,level}=confidence;
@@ -2587,7 +2703,9 @@ function App(){
         (()=>{
           const top=mainProductsSorted(typeKey,answers)[0];
           if(!top) return null;
-          return h("div",{style:{marginTop:"2rem"}},renderProdCard(top,"top_0",true));
+          return h(React.Fragment,null,
+            h("div",{style:{marginTop:"2rem"}},renderProdCard(top,"top_0",true)),
+            h(WhyChart,{data:getWhyChart(top,answers)}));
         })(),
         h("button",{className:"btn-primary btn-primary-lg",onClick:()=>{trackEvent("products_view",{type:typeKey});setStep("products");}},h("span",null,"おすすめのシャンプーを見る ↗")),
         h("button",{className:"btn-ghost",onClick:retry},"もう一度診断する")
