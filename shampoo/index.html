@@ -233,6 +233,7 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .why-reason{font-size:.82rem;line-height:1.75;color:var(--char2);background:#FBF8F3;border-radius:6px;padding:.6rem .75rem;margin:.5rem 0 0}
 .why-reason b{color:var(--gold-d);margin-right:.5rem}
 .why-gap{font-size:.78rem;line-height:1.6;color:#a86a48;margin:.45rem 0 0}
+.why-gap a{color:var(--gold-d);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .why-dl{display:grid;grid-template-columns:auto 1fr;column-gap:.8rem;row-gap:.2rem;font-size:.76rem;line-height:1.6;margin:.8rem 0 0;padding-top:.6rem;border-top:1px dashed var(--border)}
 .why-dl dt{color:var(--gold-d);font-weight:600;white-space:nowrap}
 .why-dl dd{margin:0;color:var(--muted)}
@@ -2081,14 +2082,14 @@ function getWhyChart(product,answers){
   const focusKey=hit?ing.f:want.focus[0];
   const need=[want.wash,want.mild,want.moist,want.repair,focusKey?5:0];
   const prod=[ing.w,ing.m,ing.o,ing.r,hit?ing.fl:0];
-  // 目安から困る向きに1.5以上外れた所だけ、事実を1行ずつ
+  // 目安から困る向きに1.5以上外れた所だけ、事実＋どう補うかを1行ずつ（文は2026-12-09 本人と決めた）
   const gaps=[];
-  if(ing.w-want.wash>=1.5) gaps.push("洗浄力は、あなたの目安より強めです。");
-  if(want.mild-ing.m>=1.5) gaps.push("やさしさは、あなたの目安より控えめです。");
-  if(ing.o-want.moist>=1.5) gaps.push("仕上がりは、あなたの好みより重め（しっとり）です。");
-  else if(want.moist-ing.o>=1.5) gaps.push("仕上がりは、あなたの好みより軽め（さらっと）です。");
-  if(want.repair-ing.r>=1.5) gaps.push("補修力は、あなたの目安より控えめです。");
-  if(focusKey&&!hit) gaps.push(`「${WHY_FOCUS_JA[focusKey]||"お悩み"}」に特化した商品ではありません。`);
+  if(ing.w-want.wash>=1.5) gaps.push({t:"洗浄力は、あなたの目安より強めです。そのぶん、泡を長く置かずにすすぐのがおすすめです。"});
+  if(want.mild-ing.m>=1.5) gaps.push({t:"やさしさは、あなたの目安より控えめです。しみる・かゆいと感じたら、使うのをやめるのがおすすめです。"});
+  if(ing.o-want.moist>=1.5) gaps.push({t:"仕上がりは、あなたの目安より重め（しっとり）です。そのぶん、トリートメントは毛先だけにするのがおすすめです。"});
+  else if(want.moist-ing.o>=1.5) gaps.push({t:"仕上がりは、あなたの目安より軽め（さらっと）です。そのぶん、トリートメントでしっとり感を足すのがおすすめです。"});
+  if(want.repair-ing.r>=1.5) gaps.push({t:"補修力は、あなたの目安より控えめです。そのぶん、トリートメントで補うのがおすすめです。"});
+  if(focusKey&&!hit) gaps.push({t:`「${WHY_FOCUS_JA[focusKey]||"お悩み"}」に特化した商品ではありません。特に気になるときは、`,line:true,focus:focusKey});
   const reasons=[];
   const entry=MATCH_TAGS.find(m=>product.name.includes(m.key));
   if(entry){
@@ -2137,7 +2138,8 @@ function WhyChart({data}){
       })
     ),
     h("p",{className:"why-reason"},h("b",null,"1位の理由"),reasonTxt),
-    data.gaps.map((g,i)=>h("p",{key:"gap"+i,className:"why-gap"},g)),
+    data.gaps.map((g,i)=>h("p",{key:"gap"+i,className:"why-gap"},g.t,
+      g.line?h(React.Fragment,null,h("a",{href:RESERVE_URL,target:"_blank",rel:"noopener noreferrer",onClick:()=>trackEvent("shampoo_line_why",{focus:g.focus})},"LINEで"),"ご相談ください。"):null)),
     h("dl",{className:"why-dl"},WHY_AXES.map((a,i)=>[
       h("dt",{key:"t"+i},a),
       h("dd",{key:"d"+i},i===4&&data.focusLabel?`あなたの悩み（今回：${data.focusLabel}）に向けた成分の強さ`:WHY_AXIS_NOTES[i])
