@@ -24,6 +24,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
+const JK = require("./jukugo-share"); // 髪熟語ごとのシェア用ページ・絵（2026-12-09）
 
 const ROOT = path.resolve(__dirname, "..");
 const APP = "shampoo/index.html";
@@ -471,6 +472,102 @@ ${others}
 `;
 }
 
+// ---- ④ 髪熟語ごとのシェア用ページ /shampoo/k/<ローマ字>/（2026-12-09 本人GO） ----
+// 結果をX・Threads・LINEに載せたとき、リンクの絵にその人の髪熟語が大きく出るようにするためのページ。
+// 中身は75通りで薄いので、検索には出さない（noindex）。sitemap にも載せない。購入リンクは置かない。
+const jukugoUrl = (e) => `/${JK.DIR}/${e.slug}/`;
+function renderJukugoPage(e) {
+  const url = SITE + jukugoUrl(e);
+  const [sNow, sWant] = e.scalp, [th, hw] = e.hair;
+  const title = `髪熟語「${e.code}」（${e.yomi}）｜成分で選ぶシャンプー診断`;
+  const ogTitle = `髪熟語「${e.code}」｜成分で選ぶシャンプー診断`;
+  const description = `${e.line}。成分で選ぶシャンプー診断の結果を漢字4文字で表した「髪熟語（かみじゅくご）」です。11問・無料で、あなたの髪熟語もわかります。`;
+  const row = (lbl, a, b) => `<dt>${esc(lbl)}</dt><dd><span class="nw">${esc(a[0])}（${esc(a[2])}）</span> <span class="nw"><span class="ar">→</span>${esc(b[0])}（${esc(b[2])}）</span></dd>`;
+  return `<!DOCTYPE html>
+<!-- このページは scripts/build-seo-pages.js が shampoo/index.html の髪熟語の表から書き出したもの。直接直さないこと -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<script src="/measure.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="robots" content="noindex, follow">
+<meta name="application-name" content="橋元リョウイチ">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#B8965A">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${url}">
+<meta property="og:title" content="${esc(ogTitle)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="${url}${JK.CARD_FILE}?v=${JK.CARD_VERSION}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(`髪熟語「${e.code}」（${e.yomi}）`)}">
+<meta property="og:site_name" content="橋元リョウイチ">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--cream:#F8F5F0;--ivory:#F2EBE0;--gold:#B8956A;--gold-l:#D4B896;--gold-d:#8A6843;--char:#28221C;--char2:#4A3E34;--muted:#8A7A6A;--border:rgba(184,149,106,0.22);--serif:"Cormorant Garamond",Georgia,serif;--mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;--sans:"Noto Sans JP",sans-serif;--r:3px}
+html{font-size:17px}
+body{background:var(--cream);color:var(--char2);font-family:var(--sans);line-height:1.9;-webkit-text-size-adjust:100%}
+a{color:var(--gold-d)}
+.top{text-align:center;padding:1.2rem 1rem;border-bottom:1px solid var(--border)}
+.top a{text-decoration:none;color:var(--char);font-family:var(--serif);font-size:1.25rem;letter-spacing:.06em}
+.top a span{display:block;font-family:var(--sans);font-size:.68rem;letter-spacing:.14em;color:var(--gold)}
+main{max-width:620px;margin:0 auto;padding:1.8rem 1.5rem 3rem}
+.jk{text-align:center;background:rgba(255,255,255,.6);border:1px solid var(--border);border-radius:var(--r);padding:1.4rem 1rem 1.2rem}
+.lbl{font-size:.74rem;letter-spacing:.12em;color:var(--gold-d)}
+h1{font-family:var(--mincho);font-size:3rem;font-weight:500;letter-spacing:.2em;text-indent:.2em;color:var(--char);line-height:1.3;margin:.2rem 0 0}
+.yomi{font-size:.82rem;letter-spacing:.16em;color:var(--muted);margin-bottom:.8rem}
+dl{display:inline-grid;grid-template-columns:auto auto;column-gap:.8rem;row-gap:.2rem;text-align:left;font-size:.88rem;line-height:1.6}
+dt{color:var(--gold-d);white-space:nowrap}
+.nw{white-space:nowrap}
+.ar{color:var(--gold);margin-right:.3rem}
+@media (max-width:519px){dd .nw{display:block}}
+.lead{margin:1.4rem 0;font-size:.94rem;word-break:auto-phrase}
+.cta{text-align:center;margin:1.8rem 0 1rem;padding:1.5rem 1rem;background:var(--char);color:var(--cream);border-radius:var(--r)}
+.cta .q{font-family:var(--mincho);font-size:1.35rem;letter-spacing:.06em;margin-bottom:.3rem}
+.cta p{font-size:.84rem;color:var(--gold-l);margin-bottom:1rem;word-break:auto-phrase}
+.btn{display:inline-block;background:var(--gold);color:#fff;text-decoration:none;padding:.85rem 1.6rem;border-radius:999px;font-size:.95rem;letter-spacing:.04em}
+@media (hover:hover) and (pointer:fine){.btn:hover{background:var(--gold-d)}}
+.more{text-align:center;font-size:.84rem;margin-top:.6rem}
+.author{font-size:.84rem;margin-top:2.2rem;padding-top:1.2rem;border-top:1px solid var(--border)}
+footer{text-align:center;font-size:.74rem;color:var(--muted);padding:1.6rem 1rem 2.4rem;border-top:1px solid var(--border)}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top"><a href="/shampoo/"><span>Hair Identity</span>成分で選ぶシャンプー診断</a></header>
+<main>
+<div class="jk">
+<p class="lbl">髪熟語（かみじゅくご）</p>
+<h1>${esc(e.code)}</h1>
+<p class="yomi">${esc(e.yomi)}</p>
+<dl>${row("頭皮", sNow, sWant)}${row("髪", th, hw)}</dl>
+</div>
+<p class="lead">髪熟語は、<a href="/shampoo/">成分で選ぶシャンプー診断</a>の結果を、漢字4文字で表したものです。前の2文字が「今の頭皮」と「髪の太さ」、後ろの2文字が「なりたい頭皮」と「なりたい髪」。「${esc(e.code)}」は、${esc(e.line.split(" → ")[0])}の人が、${esc(e.line.split(" → ")[1])}を目指す、という意味です。</p>
+<div class="cta">
+<p class="q">あなたの髪熟語は？</p>
+<p>11問・2〜3分・無料。あなたの答えに合う成分のシャンプーも、順番に並びます。</p>
+<a class="btn" href="/shampoo/?from=jukugo">11問の診断をはじめる</a>
+</div>
+<p class="more"><a href="/shampoo/#kamijukugo">髪熟語の字の一覧を見る</a></p>
+<p class="author">監修：<a href="/">橋元リョウイチ</a>｜東京・原宿のフリーランス美容師（GO TODAY SHAiRE SALON 原宿本店）。美容師歴20年以上。</p>
+</main>
+<footer><a href="/shampoo/">シャンプー診断</a> ・ <a href="/">橋元リョウイチ</a> ・ <a href="/privacy/">プライバシーポリシー</a></footer>
+</body>
+</html>
+`;
+}
+
 // ---- ③ sitemap.xml の11タイプ分 ----
 function renderSitemap(xml) {
   const lastmod = (xml.match(/<lastmod>([^<]*)<\/lastmod>/) || [])[1] || new Date().toISOString().slice(0, 10);
@@ -503,6 +600,21 @@ function main() {
   for (const k of Object.keys(TYPE_PAGES)) outputs.push([`shampoo/type/${TYPE_PAGES[k].slug}/index.html`, renderTypePage(k, TYPES)]);
   const sm = readFile(SITEMAP);
   if (sm != null) outputs.push([SITEMAP, renderSitemap(sm)]);
+  const jkEntries = JK.loadJukugoShare(app);
+  for (const e of jkEntries) outputs.push([`${JK.DIR}/${e.slug}/index.html`, renderJukugoPage(e)]);
+  // 絵（shampoo/k/<ローマ字>/card.png）は build-jukugo-cards.js が書き出す。控え（cards.json）と今の表が合っているか
+  const cardsRaw = readFile(`${JK.DIR}/cards.json`);
+  const cards = cardsRaw ? JSON.parse(cardsRaw) : {};
+  const cardExists = (rel) => {
+    if (!CHECK) return fs.existsSync(path.join(ROOT, rel));
+    try { execSync(`git cat-file -e :${rel}`, { cwd: ROOT, stdio: "ignore" }); return true; } catch (e) { return false; }
+  };
+  const staleCards = jkEntries.filter((e) => cards[e.slug] !== JK.cardKey(e) || !cardExists(`${JK.DIR}/${e.slug}/${JK.CARD_FILE}`)).map((e) => e.code);
+  if (staleCards.length) {
+    console.error(`✗ 髪熟語の絵が古いか、ありません（${staleCards.length}件：${staleCards.slice(0, 5).join("・")}${staleCards.length > 5 ? "…" : ""}）`);
+    console.error("  → `node scripts/build-jukugo-cards.js` を実行し、shampoo/k/ の絵と cards.json もコミットに含めてください（髪熟語の字・意味・絵の見た目を変えたときに起きます）");
+    process.exit(1);
+  }
 
   if (CHECK) {
     // sitemap の lastmod は sync-sitemap.sh がコミット時に動かすので比べない
@@ -513,7 +625,7 @@ function main() {
       console.error("  → `node scripts/build-seo-pages.js` を実行し、書き出されたファイルもコミットに含めてください（タイプ名・説明・商品を変えたときに起きます）");
       process.exit(1);
     }
-    console.log("✓ 検索向けページ（/shampoo/ の説明・11タイプのページ・sitemap）は最新");
+    console.log("✓ 検索向けページ（/shampoo/ の説明・11タイプのページ・sitemap）と髪熟語のシェア用ページ・絵（75通り）は最新");
     return;
   }
   let changed = 0;
