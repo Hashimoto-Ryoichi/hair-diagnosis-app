@@ -1274,77 +1274,66 @@ function diagnose(ans){
 }
 
 // B-7 回答なぞり形式の結果サマリー
+// 結果の画面「あなたの回答から」：「（その人の答え）、という答えでした。」＋ケアの1文（2026-12-10 本人と決めた文）。
+// 🚨答えの部分は必ず本人が選んだものだけを書く（診ていないことを言い切らない）。タイプを足したら、ここにも文を足す（無いと欄が空になる）
 function buildResultSummary(typeKey,answers){
-  const q1=answers.q1||"normal";
-  const q2=answers.q2||"mid";
-  const q6=answers.q6||"none";
-  const q7arr=Array.isArray(answers.q7)?answers.q7:(answers.q7?[answers.q7]:["none"]);
-  const q8arr=Array.isArray(answers.q8)?answers.q8:(answers.q8?[answers.q8]:[]);
-  const q5arr=Array.isArray(answers.q5)?answers.q5:(answers.q5?[answers.q5]:["stable"]);
-  const q11arr=Array.isArray(answers.q11)?answers.q11:(answers.q11?[answers.q11]:["none"]);
-
-  const lengthLbl=q2==="vshort"?"ベリーショート":q2==="short"?"ショート":q2==="mid"?"ミディアム":q2==="semi"?"セミロング":"ロング";
+  const arr=v=>Array.isArray(v)?v:(v?[v]:[]);
+  const {q1,q2,q3,q4,q6}=answers;
+  const q5=arr(answers.q5),q7=arr(answers.q7),q8=arr(answers.q8),q10=arr(answers.q10),q11=arr(answers.q11);
+  const said=(list,care)=>`${list.filter(Boolean).join("、")}、という答えでした。${care}`;
+  const first=(list,n)=>list.filter(Boolean).slice(0,n);
+  const lengthLbl={vshort:"ベリーショート",short:"ショート",mid:"ミディアム",semi:"セミロング",long:"ロング"}[q2]||"ミディアム";
+  // 今の髪の傷み（Q8）：1つなら選択肢に近い言葉、2つなら短い言葉で
+  const DMG=[["split","枝毛・きしみ","枝毛"],["frizz","チリつき","チリつき"],["spread","広がり・うねり","広がり"],["dry","パサつき","パサつき"]].filter(d=>q8.includes(d[0]));
+  const dmg=DMG.length>1?DMG.slice(0,2).map(d=>d[2]).join("や"):(DMG.length?DMG[0][1]:"");
+  const wantVol=q10.includes("volume")||q11.includes("volume");
 
   switch(typeKey){
     case "skin_alert":
-      return "頭皮に赤みや炎症のサインが見られます。まずは皮膚科での確認を優先しながら、刺激の少ない低刺激シャンプーでやさしくケアしていきましょう。";
+      return said(["かゆみ・赤み・湿疹が出ることがある"],"まずは皮膚科での確認を優先しながら、刺激の少ないシャンプーでやさしくケアしていきましょう。");
     case "oil_reset_short":
-      return `頭皮の皮脂分泌が多めで、${lengthLbl}スタイルではベタつきが直接出やすいタイプです。洗浄力のしっかりしたシャンプーで、頭皮環境を清潔に整えましょう。`;
-    case "oil_reset_long":
-      return `頭皮はベタつきやすいのに、${lengthLbl}の毛先は乾燥しやすいというアンバランスが起きやすいタイプです。頭皮と毛先、それぞれに合うケアを使い分けていきましょう。`;
-    case "repair_mode":{
-      const causes=[];
-      if(q7arr.includes("bleach")) causes.push("ブリーチ");
-      if(q7arr.includes("straight")) causes.push("縮毛矯正");
-      if(q7arr.includes("perm")) causes.push("パーマ");
-      if(causes.length===0&&q7arr.includes("color")) causes.push("カラー");
-      const causeStr=causes.length>0?causes.join("・")+"による":"熱や摩擦・乾燥の蓄積による";
-      const dmgList=[];
-      if(q8arr.includes("split")) dmgList.push("枝毛");
-      if(q8arr.includes("frizz")) dmgList.push("チリつき");
-      if(q8arr.includes("spread")) dmgList.push("広がり");
-      if(q8arr.includes("dry")) dmgList.push("パサつき");
-      const dmgStr=dmgList.length>0?dmgList.slice(0,2).join("や")+"が気になる":"ダメージが蓄積しやすい";
-      return `${causeStr}${dmgStr}髪質の方です。補修成分が豊富なシャンプーで、内側からしっかりとケアしていきましょう。`;
+    case "oil_reset_long":{
+      // 頭皮が「カサつく」のにベタつきが悩みの人には、強く洗うことをすすめない
+      if(q1==="dry") return said(["頭皮はカサつくけれど、ベタつきが気になる"],"頭皮の乾燥に気をつけながら、ベタつきをやさしく落としていきましょう。");
+      return said([q1==="oily"?"頭皮がベタつく":"ベタつきが気になる",`長さは${lengthLbl}`],
+        typeKey==="oil_reset_short"?"洗浄力のしっかりしたシャンプーで、頭皮を清潔に整えていきましょう。":"頭皮のベタつきと毛先の乾燥、それぞれに合うケアを使い分けていきましょう。");
     }
-    // パーマ・縮毛矯正の2タイプ（2026-12-10 本人GOの文。9/16に2タイプを足してから空欄だった）
+    case "repair_mode":{
+      const strong=[["bleach","ブリーチ"],["straight","縮毛矯正"],["perm","パーマ"]].filter(x=>q7.includes(x[0])).map(x=>x[1]);
+      const did=strong.length?strong.slice(0,2).join("と"):(q7.includes("color")?"カラー":"");
+      const a=did&&dmg?`${did}をしていて、${dmg}がある`:did?`${did}をしている`:dmg?`${dmg}がある`:"ダメージが気になる";
+      return said([a],"補修成分の多いシャンプーで、しっかりケアしていきましょう。");
+    }
+    // パーマ・縮毛矯正の2タイプ（9/16に2タイプを足してから空欄だった）
     case "curl_repair":
     case "silk_restore":{
-      const did=[q7arr.includes("straight")&&"縮毛矯正",q7arr.includes("perm")&&"パーマ"].filter(Boolean).join("と")||"薬剤の施術";
+      const did=[q7.includes("straight")&&"縮毛矯正",q7.includes("perm")&&"パーマ"].filter(Boolean).join("と")||"薬剤の施術";
       if(typeKey==="silk_restore")
-        return `${did}をしていて、くせはほぼない、という答えでした。薬剤のダメージを補うケアで、手触りのよい髪を保っていきましょう。`;
-      return `${did}をしていて、${q6==="strong"?"強いくせもある":"くせも少しある"}、という答えでした。薬剤のダメージと、もともとのくせ。両方を考えた補修ケアで、まとまりのある髪へ導いていきましょう。`;
+        return said([`${did}をしていて、くせはほぼない`],"薬剤のダメージを補うケアで、手触りのよい髪を保っていきましょう。");
+      return said([`${did}をしていて、${q6==="strong"?"強いくせもある":"くせも少しある"}`],"薬剤のダメージと、もともとのくせ。両方を考えた補修ケアで、まとまりのある髪へ導いていきましょう。");
     }
     case "smooth_wave":{
-      // うねり・広がりの入力がない場合（出産後フォールバック・太毛/多毛・ボリュームダウン希望）は文言を実態に合わせる
-      const noWaveInput=q6==="none"&&!q8arr.includes("spread")&&!q11arr.includes("wave");
-      if(noWaveInput){
-        if(q5arr.includes("birth")) return "出産を機に髪質が変化しやすい時期です。うねりや広がりが出てくる前に、保湿ケアで髪のまとまりを守っていきましょう。";
-        return "ボリュームや広がりを落ち着かせたい方向けのタイプです。保湿ケアで髪を落ち着かせながら、まとまりのある髪へ導いていきましょう。";
-      }
-      const kuseLbl=q6==="strong"?"強いくせ・うねり":q6==="some"?"くせやうねり":"うねりや広がり";
-      return `${kuseLbl}が気になるタイプです。保湿ケアでうねりをコントロールしながら、まとまりのある髪へ導いていきましょう。`;
+      const wave=q6==="strong"?"くせが強い":q6==="some"?"くせが少しある":q8.includes("spread")?"髪が広がる・うねる":q11.includes("wave")?"うねり・広がりが気になる":"";
+      if(wave) return said([wave],"保湿ケアでうねりを落ち着かせながら、まとまりのある髪へ導いていきましょう。");
+      // くせ・うねりの答えがない人（出産後・太い／多い髪・ボリュームを落ち着かせたい）
+      if(q5.includes("birth")) return said(["出産を機に髪が変わったと感じる"],"うねりや広がりが出てくる前に、保湿ケアで髪のまとまりを守っていきましょう。");
+      return said(first([q3==="thick"&&"髪が太い",q4==="more"&&"毛量が多い",q10[0]==="vdown"&&"ボリュームを落ち着かせたい"],2),"保湿ケアで髪を落ち着かせながら、まとまりのある髪へ導いていきましょう。");
     }
     case "aqua_sensitive":
-      return "ダメージの少ない健康な髪質をお持ちです。過度なケアを避け、やさしいシャンプーで潤いバランスを保ちましょう。";
+      return said(["1年以内に薬剤を使っていない"],"やさしいシャンプーで、うるおいのバランスを保っていきましょう。");
     case "bare_skin":{
-      const dmgStr=q7arr.includes("color")
-        ?"カラーによる軽いダメージ"
-        :q7arr.some(v=>v==="bleach"||v==="perm"||v==="straight")
-          ?"薬剤施術による軽いダメージ"
-          :"乾燥や摩擦などによる軽めのダメージ";
-      return `${dmgStr}がある髪質の方です。色持ちと補修を両立できるシャンプーで、ツヤのある仕上がりをキープしましょう。`;
+      const did=[q7.includes("bleach")&&"ブリーチ",q7.includes("straight")&&"縮毛矯正",q7.includes("perm")&&"パーマ"].find(Boolean)||(q7.includes("color")?"カラー":"");
+      if(did) return said([`${did}をしている`],"色持ちと補修を両立できるシャンプーで、ツヤのある仕上がりを保っていきましょう。");
+      return said([dmg?`1年以内に薬剤は使っていないけれど、${dmg}がある`:"1年以内に薬剤を使っていない"],"補修しながら洗えるシャンプーで、ツヤのある仕上がりを保っていきましょう。");
     }
     case "vital_aging":{
-      const wantVol=q11arr.includes("volume")||answers.q4==="less"||q8arr.includes("flat");
-      const when=q5arr.includes("strong")?"60代以降から":q5arr.includes("clear")?"50代から":"年齢とともに";
-      const tail=wantVol?"根元から立ち上がる、ふんわりとした仕上がりを取り戻しましょう。":"ハリ・コシを補い、エイジングのサインに寄り添うケアをしていきましょう。";
-      return `${when}実感しやすい、ハリ・コシ・ボリューム不足が気になるタイプです。エイジングケアに特化したシャンプーで、${tail}`;
+      const a=q5.includes("strong")?"髪の変化を60代以降から感じている":q5.includes("clear")?"髪の変化を50代から感じている"
+        :q11.includes("aging")?"ハリ・コシ・ボリューム不足が気になる":q11.includes("gray")?"白髪が気になる":"年齢による髪の変化が気になる";
+      // ボリュームを落ち着かせたい人に「ふんわり」とは書かない
+      return said([a],q10.includes("vdown")?"ハリ・コシを補うシャンプーで、エイジングのサインに寄り添うケアをしていきましょう。":"ハリ・コシを補うシャンプーで、ふんわりとした仕上がりを目指しましょう。");
     }
-    case "volume_grace":{
-      const reasonLbl=q8arr.includes("flat")?"ぺたんとしがちな根元":answers.q4==="less"?"細毛・少毛量":"髪のボリューム不足";
-      return `${reasonLbl}が気になるタイプです。頭皮環境を整えながら、根元から立ち上がるふんわりとした仕上がりを目指しましょう。`;
-    }
+    case "volume_grace":
+      return said(first([wantVol&&"ボリュームがほしい",q8.includes("flat")&&"髪がぺたんとする",q4==="less"&&"毛量が少ない",q3==="thin"&&"髪が細い"],1),"頭皮を整えながら、根元からふんわりした仕上がりを目指しましょう。");
     default: return "";
   }
 }
