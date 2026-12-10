@@ -382,7 +382,7 @@ function renderTypePage(key, TYPES) {
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${esc(ogTitle)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="${SITE}/og-image.jpg?v=3">
+<meta property="og:image" content="${SITE}/shampoo/og-shampoo.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="橋元リョウイチ">
