@@ -189,13 +189,15 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .spin{width:34px;height:34px;border:1.5px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:rot 1s linear infinite;margin:0 auto 1.4rem}
 @keyframes rot{to{transform:rotate(360deg)}}
 .loading-txt{font-family:var(--serif);font-style:italic;font-size:1rem;color:var(--muted)}
-.badge{display:inline-block;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border:1px solid var(--border);padding:.32rem .85rem;border-radius:20px;margin-bottom:1.4rem}
-.char-img{display:block;width:100%;max-width:240px;height:auto;margin:0 auto 1.4rem;object-fit:contain}
-@media (max-width:480px){.char-img{max-width:180px;margin-bottom:1.1rem}}
+/* キャラの絵（896×1200）は、下に焼き込まれたタイプ名と説明を見せず、上の絵だけを出す（絵は y=709 まで・文字は y=869 から）。
+   焼き込みの説明は全員同じで、その人の答えと逆になることがあるため（2026-12-10） */
+.char-img{display:block;width:100%;max-width:240px;height:auto;aspect-ratio:896/780;margin:0 auto .5rem;object-fit:cover;object-position:top}
+@media (max-width:480px){.char-img{max-width:180px}}
 .len-guide{display:block;width:100%;max-width:300px;height:auto;margin:.2rem auto 1.2rem}
 @media (max-width:480px){.len-guide{max-width:250px;margin-bottom:1rem}}
-.res-title{font-family:var(--serif);font-size:clamp(1.7rem,5vw,2.6rem);font-weight:300;color:var(--char);margin-bottom:.4rem;white-space:pre-line;line-height:1.2}
-.res-sub{font-family:var(--serif);font-style:italic;font-size:1.05rem;color:var(--muted);margin-bottom:1.8rem}
+.res-title{font-family:var(--serif);font-size:clamp(1.7rem,5vw,2.6rem);font-weight:300;color:var(--char);margin-bottom:.4rem;white-space:pre-line;line-height:1.2;text-align:center}
+.res-sub{font-family:var(--serif);font-size:1rem;color:var(--muted);margin-bottom:1.2rem;text-align:center}
+.type-lbl{font-size:.76rem;letter-spacing:.08em;color:var(--gold-d);margin:0 0 .15rem;text-align:center}
 .divider{border:none;border-top:1px solid var(--border);margin:1.8rem 0}
 .ai-box{background:var(--ivory);border-left:2px solid var(--gold);padding:1.2rem 1.2rem 1.2rem 1.4rem;border-radius:0 var(--r) var(--r) 0;margin-bottom:1.8rem}
 .ai-lbl{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.55rem;display:flex;align-items:center;gap:.35rem}
@@ -652,9 +654,6 @@ function getDisplaySub(typeKey,answers){
 }
 function getDisplayCharImg(typeKey,answers){
   return CHAR_IMG[typeKey];
-}
-function getDisplayBadge(typeKey,answers){
-  return (TYPES[typeKey]&&TYPES[typeKey].badge)||"";
 }
 function getDisplayAdvice(typeKey,answers){
   // repair_mode: 強薬剤なし → 先頭の薬剤ダメージ解説を実態（カラー／熱・摩擦）に合わせて差し替え
@@ -2823,8 +2822,8 @@ function App(){
       step==="loading"&&h("div",{className:"loading"},h("div",{className:"spin"}),h("p",{className:"loading-txt"},"髪質を分析しています…")),
       step==="result"&&td&&h("div",{className:"fade"},
         adminMode&&diagRecord&&h(AdminPanel,{record:diagRecord}),
-        getDisplayCharImg(typeKey,answers)&&h("img",{src:getDisplayCharImg(typeKey,answers),alt:getDisplayTitle(typeKey,answers),className:"char-img",loading:"lazy"}),
-        h("span",{className:"badge"},getDisplayBadge(typeKey,answers)),
+        getDisplayCharImg(typeKey,answers)&&h("img",{src:getDisplayCharImg(typeKey,answers),alt:getDisplayTitle(typeKey,answers)+"のキャラクター",className:"char-img",loading:"lazy"}),
+        h("p",{className:"type-lbl"},"あなたのタイプ"),
         h("h2",{className:"res-title"},getDisplayTitle(typeKey,answers)),
         h("p",{className:"res-sub"},getDisplaySub(typeKey,answers)),
         h(HairJukugo,{jk:getHairJukugo(answers)}),
@@ -2856,8 +2855,8 @@ function App(){
         h("button",{className:"btn-ghost",onClick:retry},"もう一度診断する")
       ),
       step==="products"&&td&&h("div",{className:"fade"},
-        getDisplayCharImg(typeKey,answers)&&h("img",{src:getDisplayCharImg(typeKey,answers),alt:getDisplayTitle(typeKey,answers),className:"char-img",loading:"lazy"}),
-        h("span",{className:"badge"},getDisplayBadge(typeKey,answers)),
+        getDisplayCharImg(typeKey,answers)&&h("img",{src:getDisplayCharImg(typeKey,answers),alt:getDisplayTitle(typeKey,answers)+"のキャラクター",className:"char-img",loading:"lazy"}),
+        h("p",{className:"type-lbl"},"あなたのタイプ"),
         h("h2",{className:"res-title"},getDisplayTitle(typeKey,answers)),
         h("p",{className:"res-sub"},getDisplaySub(typeKey,answers)),
         h("hr",{className:"divider"}),
