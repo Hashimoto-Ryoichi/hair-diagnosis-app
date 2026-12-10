@@ -2003,8 +2003,9 @@ const PHOTO_SRC="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUE
 // 文は短く＋問いかけ。タグは「#髪熟語」の1つだけ（Threadsは1投稿にタグ1つ）。商品名・購入リンクは入れない。
 const SHARE_SITE="https://hashimoto-ryoichi.com";
 function jukugoShareUrl(jk){return jk&&jk.slug?`${SHARE_SITE}/shampoo/k/${jk.slug}/`:`${SHARE_SITE}/shampoo/`;}
+// URLは髪熟語のページの1つだけ。2つ並べると、Threadsは最後・Xは最初のURLの絵が出て、どちらかで髪熟語の絵が消える（2026-12-10 実測）
 function jukugoShareBody(jk){
-  return jk?`私の髪熟語は『${jk.code}』でした。\n${jk.line}\nあなたの髪熟語は？`:"成分で選ぶシャンプー診断で、あなたの髪熟語がわかります。";
+  return jk?`「成分で選ぶシャンプー診断」をしたら、\n私の髪熟語は『${jk.code}』でした。\n${jk.line}\n\nあなたの髪熟語は？\n▼11問・無料の診断はこちら`:"成分で選ぶシャンプー診断で、あなたの髪熟語がわかります。";
 }
 function jukugoShareText(jk,withTag){return `${jukugoShareBody(jk)}\n${jukugoShareUrl(jk)}`+(withTag?"\n#髪熟語":"");}
 function trackShare(method,jk,place){trackEvent("share",{method,content_type:"jukugo",item_id:jk?jk.code:"",place:place||""});}
@@ -2021,10 +2022,10 @@ function shareResult(platform,jk,place){
 function canNativeShare(){
   try{return typeof navigator!=="undefined"&&typeof navigator.share==="function"&&!!window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;}catch(e){return false;}
 }
-// 共有メニューを開く。閉じただけ（AbortError）なら true、使えなかったら false（→ボタンに切り替える）
+// 共有メニューを開く。文とURLを別々に渡すと片方を捨てるアプリがあるので、1つの文にまとめて渡す。閉じただけ（AbortError）なら true、使えなかったら false（→ボタンに切り替える）
 async function nativeShare(jk,place){
   trackShare("native",jk,place);
-  try{await navigator.share({text:`${jukugoShareBody(jk)}\n#髪熟語`,url:jukugoShareUrl(jk)});return true;}
+  try{await navigator.share({text:jukugoShareText(jk,true)});return true;}
   catch(e){return !!(e&&e.name==="AbortError");}
 }
 // アプリの中のブラウザ（Threads・インスタなど）で共有が使えないとき用：投稿の文をコピー
@@ -2196,7 +2197,7 @@ function JukugoShare({jk,place}){
     // コピーできなかったとき（アプリの中のブラウザなど）は、文をそのまま見せて長押しで選べるようにする
     copied==="ng"&&h("div",{className:"jkshare-fallback"},
       h("p",null,"うまくコピーできませんでした。下の文を長押しして、コピーしてください。"),
-      h("textarea",{readOnly:true,rows:5,value:jukugoShareText(jk,true),onFocus:e=>e.target.select()}))
+      h("textarea",{readOnly:true,rows:9,value:jukugoShareText(jk,true),onFocus:e=>e.target.select()}))
   );
 }
 
