@@ -248,8 +248,6 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .jkshare{text-align:center;background:var(--ivory);border-radius:var(--r);padding:1.1rem 1rem .9rem;margin:1rem 0 1.6rem}
 .jkshare-ttl{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;font-size:1.05rem;color:var(--char);margin:0;line-height:1.5}
 .jkshare-sub{font-size:.76rem;color:var(--muted);margin:.1rem 0 .8rem}
-.jkshare-main{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:100%;max-width:320px;background:var(--gold-d);color:#fff;border:none;border-radius:var(--r);padding:.85rem 1rem;font-family:var(--sans);font-size:.95rem;font-weight:500;letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.jkshare-note{font-size:.72rem;color:var(--muted);margin:.45rem 0 0}
 .jkshare .share-row{margin-top:0}
 .jkshare-fallback{margin-top:.5rem;text-align:left}
 .jkshare-fallback p{font-size:.74rem;color:var(--muted);margin:0 0 .3rem}
@@ -442,8 +440,8 @@ body.hide-static-ftr .static-ftr{display:none}
 .summary-txt{font-size:1rem;line-height:1.95;color:var(--char2)}
 
 /* ── Share buttons ── */
-.share-row{display:flex;justify-content:center;gap:.6rem;margin-top:1rem}
-.share-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;flex:1;max-width:160px;border:none;border-radius:var(--r);padding:.65rem 1rem;font-family:var(--sans);font-size:.82rem;font-weight:500;letter-spacing:.04em;cursor:pointer;transition:opacity .2s,transform .2s}
+.share-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:1rem}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;flex:1;max-width:160px;border:none;border-radius:var(--r);padding:.65rem .4rem;font-family:var(--sans);font-size:.82rem;white-space:nowrap;font-weight:500;letter-spacing:.04em;text-decoration:none;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:opacity .2s,transform .2s}
 @media (hover:hover) and (pointer:fine){.share-btn:hover{opacity:.85;transform:translateY(-1px)}}
 .share-btn-threads{background:#000;color:#fff}
 .share-btn-x{background:#2a2a2a;color:#fff}
@@ -2009,20 +2007,18 @@ function jukugoShareBody(jk){
 }
 function jukugoShareText(jk,withTag){return `${jukugoShareBody(jk)}\n${jukugoShareUrl(jk)}`+(withTag?"\n#髪熟語":"");}
 function trackShare(method,jk,place){trackEvent("share",{method,content_type:"jukugo",item_id:jk?jk.code:"",place:place||""});}
-// Threads・X・LINE の投稿画面を、文を入れた状態で開く
-function shareResult(platform,jk,place){
-  trackShare(platform,jk,place);
+// Threads・X・LINE の投稿画面（文を入れた状態）を開くリンク。スマホではそれぞれのアプリが開く
+function shareLink(platform,jk){
   const enc=encodeURIComponent(jukugoShareText(jk,platform!=="line"));
-  const url=platform==="threads"?`https://www.threads.com/intent/post?text=${enc}`
+  return platform==="threads"?`https://www.threads.com/intent/post?text=${enc}`
     :platform==="x"?`https://x.com/intent/tweet?text=${enc}`
     :`https://line.me/R/share?text=${enc}`;
-  window.open(url,"_blank","noopener");
 }
-// スマホ（指で操作する画面）で、端末の共有メニューが使えるか。パソコンは Threads・X・LINE のボタンを出す
+// スマホ（指で操作する画面）で、端末の共有メニューが使えるか（「ほかのアプリで送る」を出すか）
 function canNativeShare(){
   try{return typeof navigator!=="undefined"&&typeof navigator.share==="function"&&!!window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;}catch(e){return false;}
 }
-// 共有メニューを開く。文とURLを別々に渡すと片方を捨てるアプリがあるので、1つの文にまとめて渡す。閉じただけ（AbortError）なら true、使えなかったら false（→ボタンに切り替える）
+// 共有メニューを開く。文とURLを別々に渡すと片方を捨てるアプリがあるので、1つの文にまとめて渡す。閉じただけ（AbortError）なら true、使えなかったら false
 async function nativeShare(jk,place){
   trackShare("native",jk,place);
   try{await navigator.share({text:jukugoShareText(jk,true)});return true;}
@@ -2060,10 +2056,9 @@ function HairJukugo({jk}){
       h("wbr"),
       h("span",{className:"nw"},h("span",{className:"jk-ar"},"→ "),b[0]+"（"+b[2]+"）"))
   ];
-  // 右上の小さな「シェア」：スマホは共有メニュー、パソコン（や共有が使えない所）は下のシェアの枠へ
-  const onShare=async e=>{
+  // 右上の小さな「シェア」：下のシェアの枠へ
+  const onShare=e=>{
     e.currentTarget.blur();
-    if(canNativeShare()&&await nativeShare(jk,"jukugo_box")) return;
     const el=document.getElementById("jk-share");
     if(el) el.scrollIntoView({behavior:"smooth",block:"center"});
   };
@@ -2172,28 +2167,24 @@ const THREADS_PATH="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18
 const X_PATH="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z";
 const LINE_PATH="M19.365 9.863c.349 0 .631.285.631.631 0 .345-.282.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.282.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314";
 function ShareButtons({jk,place,style}){
-  const btn=(platform,cls,label,aria,d)=>h("button",{type:"button",className:"share-btn "+cls,"aria-label":aria,onClick:e=>{e.currentTarget.blur();shareResult(platform,jk,place);}},
+  const btn=(platform,cls,label,aria,d)=>h("a",{className:"share-btn "+cls,"aria-label":aria,href:shareLink(platform,jk),target:"_blank",rel:"noopener",onClick:e=>{e.currentTarget.blur();trackShare(platform,jk,place);}},
     h("svg",{viewBox:"0 0 24 24","aria-hidden":"true"},h("path",{d})),h("span",null,label));
   return h("div",{className:"share-row",style},
     btn("threads","share-btn-threads","Threads","Threadsで髪熟語をシェアする",THREADS_PATH),
     btn("x","share-btn-x","X","Xで髪熟語をシェアする",X_PATH),
     btn("line","share-btn-line","LINE","LINEで髪熟語をシェアする",LINE_PATH));
 }
-// 結果の画面のシェアの枠（5角形の下＝1位の商品を下げない場所）。スマホは共有メニュー1つ、パソコンは3つのボタン
+// 結果の画面のシェアの枠（5角形の下＝1位の商品を下げない場所）。スマホもパソコンも Threads・X・LINE の3つ。
+// 共有メニューを最初に出さないのは、iPhoneの共有メニューからThreadsへ送ると文が消え、URLと絵だけになったため（2026-12-10）
 function JukugoShare({jk,place}){
-  const [direct,setDirect]=useState(()=>!canNativeShare());
   const [copied,setCopied]=useState("");
   if(!jk) return null;
   return h("div",{className:"jkshare",id:"jk-share"},
     h("p",{className:"jkshare-ttl"},"この髪熟語をシェア"),
     h("p",{className:"jkshare-sub"},`「${jk.code}」の絵つきで載ります`),
-    direct
-      ?h(ShareButtons,{jk,place})
-      :h(React.Fragment,null,
-        h("button",{type:"button",className:"jkshare-main",onClick:async e=>{e.currentTarget.blur();const ok=await nativeShare(jk,place);if(!ok)setDirect(true);}},
-          h(Icon,{name:"share",size:16,color:"#fff"}),h("span",null,"シェアする")),
-        h("p",{className:"jkshare-note"},"Threads・X・LINE・インスタなどを選べます")),
+    h(ShareButtons,{jk,place}),
     h("button",{type:"button",className:"jkshare-copy",onClick:async e=>{e.currentTarget.blur();setCopied((await copyShareText(jk,place))?"ok":"ng");}},copied==="ok"?"✓ 投稿の文をコピーしました":"投稿の文をコピーする"),
+    canNativeShare()&&h("button",{type:"button",className:"jkshare-copy",onClick:e=>{e.currentTarget.blur();nativeShare(jk,place);}},"ほかのアプリで送る"),
     // コピーできなかったとき（アプリの中のブラウザなど）は、文をそのまま見せて長押しで選べるようにする
     copied==="ng"&&h("div",{className:"jkshare-fallback"},
       h("p",null,"うまくコピーできませんでした。下の文を長押しして、コピーしてください。"),
