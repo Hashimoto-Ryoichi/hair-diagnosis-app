@@ -634,6 +634,12 @@ function noWaveAnswer(answers){
   const has=(q,k)=>{const v=answers[q];return Array.isArray(v)?v.includes(k):v===k;};
   return answers.q6==="none"&&!has("q8","spread")&&!has("q11","wave");
 }
+// 1年以内に薬剤を使っていないのに、枝毛・チリつきがある人か（Bare Skin の「健康な髪」の文が合わない人）
+function noChemButDamaged(answers){
+  const arr=v=>Array.isArray(v)?v:(v?[v]:[]);
+  const q7=arr(answers.q7),q8=arr(answers.q8);
+  return !q7.some(v=>v!=="none")&&(q8.includes("split")||q8.includes("frizz"));
+}
 function getDisplaySub(typeKey,answers){
   // 説明が本人の答えと逆にならないようにする（2026-12-10 本人と決めた文）
   if(typeKey==="skin_alert") return "かゆみ・赤みが気になる頭皮";
@@ -646,6 +652,8 @@ function getDisplaySub(typeKey,answers){
   }
   if(typeKey==="bare_skin"){
     const q7arr=Array.isArray(answers.q7)?answers.q7:(answers.q7?[answers.q7]:[]);
+    if(q7arr.includes("bleach")) return "ブリーチ × ショート";
+    if(noChemButDamaged(answers)) return "薬剤なし × 枝毛・チリつき";
     if(!q7arr.some(v=>v==="color"||v==="bleach"||v==="perm"||v==="straight"))
       return "健康な髪・軽めのナチュラルケア";
     return TYPES[typeKey].sub;
@@ -679,8 +687,12 @@ function getDisplayAdvice(typeKey,answers){
   // bare_skin: 薬剤なし（colorを含まない）→ 健康な髪向けアドバイスに切替
   if(typeKey==="bare_skin"){
     const q7arr=Array.isArray(answers.q7)?answers.q7:(answers.q7?[answers.q7]:[]);
+    // ブリーチの人（このタイプに来るのはショートで毛先の傷みの答えがない人だけ）（2026-12-10 本人と決めた文）
+    if(q7arr.includes("bleach"))
+      return ["ブリーチをしていても、ショートは傷んだ毛先をこまめに切れるので、よい状態を保ちやすい髪です。色持ちを考えた、やさしい洗浄力のシャンプーがおすすめです。",...(TYPES.bare_skin.advice||[]).slice(1)];
     if(!q7arr.includes("color")){
       return [
+        noChemButDamaged(answers)?"枝毛やチリつきは、シャンプーで元に戻すことはできません。毛先を少し切って、補修しながら洗えるシャンプーで、これ以上ひどくしないのがおすすめです。":
         "健康な髪・バージン毛は、過度なケアをしすぎないことが大切。洗浄力が強すぎるシャンプーで必要な皮脂まで落としてしまうと、逆に乾燥が進みます。",
         "アミノ酸系・ベタイン系のマイルドな洗浄成分を選ぶと、髪と頭皮を優しく洗いながら適度な潤いを残してくれます。",
         "週に1〜2回の頭皮マッサージで血行が促進され、健康な髪の成長をサポートします。洗髪時の1〜2分が効果的。",
