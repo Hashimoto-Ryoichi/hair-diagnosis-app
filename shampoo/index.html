@@ -234,6 +234,11 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .why-reason b{color:var(--gold-d);margin-right:.5rem}
 .why-gap{font-size:.78rem;line-height:1.6;color:#a86a48;margin:.45rem 0 0}
 .why-gap a{color:var(--gold-d);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+/* 答えの食い違いへのひと言（2026-12-10・「診断信頼度○%」の札の代わり） */
+.ans-note{background:var(--ivory);border:1px solid var(--border);border-radius:var(--r);padding:.95rem 1.05rem;margin:.9rem 0 .4rem}
+.ans-note-lbl{font-size:.8rem;font-weight:600;color:var(--gold-d);margin:0 0 .35rem}
+.ans-note-txt{font-size:.86rem;line-height:1.8;color:var(--char2);margin:0}
+.ans-note-txt a{color:var(--gold-d);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .why-dl{display:grid;grid-template-columns:auto 1fr;column-gap:.8rem;row-gap:.2rem;font-size:.76rem;line-height:1.6;margin:.8rem 0 0;padding-top:.6rem;border-top:1px dashed var(--border)}
 .why-dl dt{color:var(--gold-d);font-weight:600;white-space:nowrap}
 .why-dl dd{margin:0;color:var(--muted)}
@@ -455,12 +460,6 @@ body.hide-static-ftr .static-ftr{display:none}
 .intro-msg-body{font-size:.92rem;line-height:1.95;color:var(--char2);margin-bottom:.85rem}
 
 /* ── 信頼度バッジ（一般ユーザー画面） ── */
-.conf-badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--char2);background:var(--ivory);border:1px solid var(--border);border-radius:999px;padding:.35rem .85rem;margin-bottom:1rem}
-.conf-badge-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.conf-badge.high .conf-badge-dot{background:#5a9a6f}
-.conf-badge.mid .conf-badge-dot{background:#d4a04a}
-.conf-badge.low .conf-badge-dot{background:#c47a5a}
-.conf-badge-val{font-weight:500;color:var(--char)}
 
 /* ── 管理者モード（検証パネル全体） ── */
 .admin-panel{background:#1c1814;color:#e8dcc8;border:1px solid #3a3028;border-radius:var(--r);padding:1.3rem;margin-bottom:2rem;font-family:var(--sans);font-size:.85rem;line-height:1.65}
@@ -2201,13 +2200,41 @@ function JukugoShare({jk,place}){
   );
 }
 
-function ConfidenceBadge({confidence}){
-  if(!confidence) return null;
-  const{display,level}=confidence;
-  return h("div",{className:`conf-badge ${level}`},
-    h("span",{className:"conf-badge-dot"}),
-    h("span",null,"診断信頼度"),
-    h("span",{className:"conf-badge-val"},`${display}%`)
+// 答えの中に、ふつうは一緒になりにくい組み合わせ（CONTRADICTION_RULES）があった人にだけ、
+// 一番大きい1つへ美容師のひと言を出す。なければ何も出さない。文は2026-12-10 本人と1つずつ決めた。
+// 「診断信頼度○%」の札は、正しさを測った数字ではないのにそう見えるのでやめた（管理画面の数字は残す）。
+// t＝答えと理由／tail＝「〜選んでいます」の1文。1位の商品と食い違うとき（ng）は、うそになるので tail を出さない（alt があればそちら）。
+// 食い違いは5角形の目安（need）と1位の商品（prod）の差が1以上で見る。並び＝0洗浄力・1やさしさ・2しっとり感・3補修力。
+const ANSWER_NOTES={
+  C1:{t:()=>"頭皮はベタつくのに、髪はパサつく、という答えでした。根元は皮脂でベタついても、毛先までは皮脂が届きにくいので、乾燥していることがよくあります。",
+    tail:"洗浄力は頭皮に合わせて選んでいるので、毛先はトリートメントで補うのがおすすめです。",alt:"毛先はトリートメントで補うのがおすすめです。",
+    ng:(p,w)=>w.need[0]-w.prod[0]>=1},
+  C2:{t:()=>"くせはほぼないのに、ボリュームを落ち着かせたい、という答えでした。くせがなくても、毛量が多かったり、乾燥や傷みがあったりすると、広がって見えることがあります。",
+    tail:"ふんわりしすぎないものを考えて選んでいます。",ng:p=>!!p.volumeUp},
+  C3:{t:a=>"1年以内に薬剤を使っていないのに、枝毛・チリつきがある、という答えでした。ドライヤーやアイロンの熱、枕とのこすれで傷むこともあります。"
+      +(_hasAns(a,"q6","some")||_hasAns(a,"q6","strong")?"もともとうねりやくせのある髪は、枝毛やチリつきが出やすい場合もあります。":""),
+    tail:"補修も考えて選んでいます。",ng:(p,w)=>w.need[3]-w.prod[3]>=1},
+  C4:{t:()=>"髪は太いのに、ボリュームがほしい、という答えでした。太い髪でも、毛量が少なかったり、髪の重みで根元がつぶれたりすると、ぺたんと見えることがあります。",
+    tail:"重くなりにくいものを考えて選んでいます。",ng:(p,w)=>!!p.heavyMoisture||w.prod[2]-w.need[2]>=1},
+  C5:{t:()=>"頭皮はカサつくのに、ベタつきが悩み、という答えでした。ベタつきは皮脂だけでなく、オイルなどの整髪料や、トリートメントのすすぎ残しで出ることもあります。",
+    tail:"頭皮の乾燥を先に考えて、やさしめのものを選んでいます。",ng:(p,w)=>w.prod[0]-w.need[0]>=1||w.need[1]-w.prod[1]>=1},
+  C6:{t:()=>"髪は細くて毛量が多く、ボリュームがほしい、という答えでした。細い髪は1本1本のハリが出にくいので、毛量が多くても、ぺたんと見えることがあります。",
+    tail:"軽い仕上がりのものを考えて選んでいます。",ng:(p,w)=>!!p.heavyMoisture||w.prod[2]-w.need[2]>=1},
+};
+function getAnswerNote(ans,top,why){
+  const hit=detectContradictions(ans).hits.filter(x=>ANSWER_NOTES[x.id]).sort((a,b)=>b.penalty-a.penalty)[0];
+  if(!hit) return null;
+  const n=ANSWER_NOTES[hit.id];
+  const ok=!!(top&&why)&&!n.ng(top,why);
+  return{id:hit.id,t:n.t(ans)+(ok?n.tail:(n.alt||""))};
+}
+// showLine＝すぐ上の5角形の行にもう「LINEで」が出ているときは false（同じ誘いを2回並べない）
+function AnswerNote({note,showLine}){
+  if(!note) return null;
+  return h("div",{className:"ans-note"},
+    h("p",{className:"ans-note-lbl"},"答えを読んで気づいたこと"),
+    h("p",{className:"ans-note-txt"},note.t,
+      showLine?h(React.Fragment,null,"気になるときは、",h("a",{href:RESERVE_URL,target:"_blank",rel:"noopener noreferrer",onClick:()=>trackEvent("shampoo_line_note",{rule:note.id})},"LINEで"),"ご相談ください。"):null)
   );
 }
 
@@ -2809,7 +2836,6 @@ function App(){
         h("h2",{className:"res-title"},getDisplayTitle(typeKey,answers)),
         h("p",{className:"res-sub"},getDisplaySub(typeKey,answers)),
         h(HairJukugo,{jk:getHairJukugo(answers)}),
-        diagRecord&&h(ConfidenceBadge,{confidence:diagRecord.confidence}),
         td.alert&&h("div",{className:"alert-box"},td.alert),
         h("div",{className:"summary-box"},
           h("p",{className:"summary-lbl"},h(Icon,{name:"feather",size:11,color:"var(--gold)"}),h("span",null,"あなたの回答から")),
@@ -2827,9 +2853,11 @@ function App(){
         (()=>{
           const top=mainProductsSorted(typeKey,answers)[0];
           if(!top) return null;
+          const why=getWhyChart(top,answers);
           return h(React.Fragment,null,
             h("div",{style:{marginTop:"2rem"}},renderProdCard(top,"top_0",true)),
-            h(WhyChart,{data:getWhyChart(top,answers)}));
+            h(WhyChart,{data:why}),
+            h(AnswerNote,{note:getAnswerNote(answers,top,why),showLine:!(why&&why.gaps.some(g=>g.line))}));
         })(),
         h(JukugoShare,{jk:getHairJukugo(answers),place:"result"}),
         h("button",{className:"btn-primary btn-primary-lg",onClick:()=>{trackEvent("products_view",{type:typeKey});setStep("products");}},h("span",null,"おすすめのシャンプーを見る ↗")),
