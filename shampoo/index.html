@@ -1307,6 +1307,14 @@ function buildResultSummary(typeKey,answers){
       const dmgStr=dmgList.length>0?dmgList.slice(0,2).join("や")+"が気になる":"ダメージが蓄積しやすい";
       return `${causeStr}${dmgStr}髪質の方です。補修成分が豊富なシャンプーで、内側からしっかりとケアしていきましょう。`;
     }
+    // パーマ・縮毛矯正の2タイプ（2026-12-10 本人GOの文。9/16に2タイプを足してから空欄だった）
+    case "curl_repair":
+    case "silk_restore":{
+      const did=[q7arr.includes("straight")&&"縮毛矯正",q7arr.includes("perm")&&"パーマ"].filter(Boolean).join("と")||"薬剤の施術";
+      if(typeKey==="silk_restore")
+        return `${did}をしていて、くせはほぼない、という答えでした。薬剤のダメージを補うケアで、手触りのよい髪を保っていきましょう。`;
+      return `${did}をしていて、${q6==="strong"?"強いくせもある":"くせも少しある"}、という答えでした。薬剤のダメージと、もともとのくせ。両方を考えた補修ケアで、まとまりのある髪へ導いていきましょう。`;
+    }
     case "smooth_wave":{
       // うねり・広がりの入力がない場合（出産後フォールバック・太毛/多毛・ボリュームダウン希望）は文言を実態に合わせる
       const noWaveInput=q6==="none"&&!q8arr.includes("spread")&&!q11arr.includes("wave");
