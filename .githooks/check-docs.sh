@@ -22,11 +22,13 @@ err=0
 # スキルはプラグイン配下にあり、更新でパスが変わりうるのでglobで探す
 # パスに空白（Application Support）が含まれるため、$(...)を素で回すと単語分割で壊れる。
 # 必ずNUL区切りで受け取ること（2026-07-29、この書き方を誤って検査が素通りした）。
-BASE="$HOME/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin"
-[ -d "$BASE" ] || exit 0
+# 2026-12-14：スキルは11/21から skills-plugin ではなく <id>/<id>/rpm/plugin_*/skills/ に置かれるようになり、
+#   ここで見つからずに exit 0 ＝ スキルも docs/ も検査せずに素通りしていた。→ 全体から探し、見つからなくても docs/ の検査は続ける
+#   （local_*/outputs/ にある昔の複製は、アプリが読まないので除く）
+BASE="$HOME/Library/Application Support/Claude/local-agent-mode-sessions"
 tmplist=$(mktemp)
-find "$BASE" -maxdepth 5 -type d -name "shampoo-app" > "$tmplist" 2>/dev/null
-[ -s "$tmplist" ] || { rm -f "$tmplist"; exit 0; }
+[ -d "$BASE" ] && find "$BASE" -maxdepth 8 -type d -name "shampoo-app" -not -path "*/local_*" -not -path "*/outputs/*" > "$tmplist" 2>/dev/null
+if [ -s "$tmplist" ]; then echo "  （スキルの検査：$(wc -l < "$tmplist" | tr -d ' ') か所）"; else echo "  （スキルが見つからないので、スキルの検査は省略して docs/ だけ見ます）"; fi
 
 while IFS= read -r dir; do
   # 1) 廃止IDのベタ書き（「廃止」「却下」「旧」を含む行＝教訓として書いている行は除く）

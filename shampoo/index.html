@@ -225,6 +225,7 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .why-sub{font-size:.76rem;color:var(--muted);text-align:center;margin:0;line-height:1.7}
 .why-sub .nw{white-space:nowrap;display:inline-block;margin:0 .35rem}
 .why-ttl .nw{white-space:nowrap;display:inline-block}
+@media (max-width:420px){.why-ttl{font-size:min(1.12rem,5.4vw)}} /* 小さいスマホ×文字「特大」で見出しが箱からはみ出すのを防ぐ（2026-12-14） */
 .why-sw{display:inline-block;width:.85rem;height:.6rem;border-radius:2px;vertical-align:-.05rem;margin-right:.3rem}
 .why-sw.need{background:rgba(184,149,106,.35);border:1.5px solid var(--gold)}
 .why-sw.prod{background:rgba(40,34,28,.06);border:1.5px solid var(--char)}
@@ -369,6 +370,8 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .ftr-about-link{display:inline-block;font-size:.82rem;color:var(--gold-d);text-decoration:underline;text-underline-offset:3px;margin:-.3rem 0 .6rem;padding:.2rem 0;-webkit-tap-highlight-color:transparent}
 .ftr-rsv-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;background:var(--char);color:var(--gold-l);text-decoration:none;border:1px solid var(--gold);border-radius:var(--r);padding:.95rem 1.8rem;font-size:1rem;font-weight:500;letter-spacing:.06em;transition:all .2s;-webkit-tap-highlight-color:transparent;margin-top:.4rem}
 @media (max-width:480px){.ftr-rsv-btn{width:100%;padding:1rem}.ftr-profile{padding:1rem;gap:.9rem}}/* 文字の幅を確保して「ご予約・ご相談は／LINEから」で折れるように（アイコン分・2026-10-06） */
+/* 幅360px未満のスマホ（2026-12-14）：横並びだと文字やボタンが細い列になり、ボタンが縦長・「楽天で見る」が1字ずつになる → 縦に並べる・写真を小さく */
+@media (max-width:359px){.ftr-profile{flex-direction:column;align-items:flex-start}.prod-links{grid-template-columns:1fr}.ai-who{gap:.5rem .65rem;flex-wrap:wrap}.ai-who-txt{flex:1 1 7.5em}.ai-who-photo{width:46px;height:46px}}
 @media (hover:hover) and (pointer:fine){.ftr-rsv-btn:hover{background:var(--gold-d);color:var(--cream)}}
 .ftr-note{font-size:.82rem;color:var(--muted);line-height:1.8;white-space:pre-line}
 /* ── 「シャンプー診断について」（JSなしで読める説明。中身は scripts/build-seo-pages.js が書き出す） ── */
