@@ -286,7 +286,10 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .prod-note{display:flex;align-items:flex-start;gap:.3rem;font-size:.82rem;color:var(--gold-d);background:var(--ivory);border-radius:var(--r);padding:.45rem .7rem;margin-bottom:.6rem;line-height:1.6}
 .prod-note>span:first-child,.prod-season>span:first-child{height:1.6em}
 .prod-season{display:flex;align-items:flex-start;gap:.3rem;font-size:.82rem;color:#0e6a92;background:linear-gradient(135deg,#e6f4fb 0%,#f5fbfd 100%);border-left:2px solid #1a8fc4;border-radius:var(--r);padding:.5rem .7rem;margin-bottom:.5rem;line-height:1.6;font-weight:500}
-.prod-links{display:flex;gap:.5rem;flex-wrap:wrap}
+.prod-links{display:flex;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .85rem} /* 2026-12-14 商品名（とセットの札）のすぐ下へ移した＝下の「こんな方に」との間をとる */
+.prod-info>:last-child{margin-bottom:0}
+.prod-img-link{display:block;-webkit-tap-highlight-color:transparent}
+.prod-name-link{color:inherit;text-decoration:underline;text-decoration-color:var(--gold-l);text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
 .prod-link{display:inline-flex;align-items:center;gap:.3rem;font-size:.88rem;letter-spacing:.04em;padding:.42rem .85rem;border-radius:var(--r);text-decoration:none;transition:all .2s;border:1px solid var(--border);color:var(--char2)}
 @media (hover:hover) and (pointer:fine){.prod-link:hover{border-color:var(--gold-l);background:var(--ivory)}}
 .prod-link.amz{background:#E8A861;border-color:#E8A861;color:#28221C}
@@ -1843,6 +1846,16 @@ function setLabel(p){
   return (p.amz&&p.rakUrl)?`${a?"Amazon":"楽天"}は${one}のセット`:`${one}のセット`;
 }
 
+// 結果の画面の1位のカード：買うボタンが画面に入ったら1回だけ result_pick_view を送る（2026-12-14 本人GO）
+// ＝「ボタンまで届かなかった人」と「届いたけれど押さなかった人」を分ける。画面には何も出ない
+const pickViewSeen=new WeakSet();
+function watchPickView(el,p){
+  if(!el||pickViewSeen.has(el)) return;
+  pickViewSeen.add(el);
+  if(typeof IntersectionObserver!=="function") return;
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();trackEvent("result_pick_view",{product:p.name});}},{threshold:0.6});
+  io.observe(el);
+}
 // 商品カード描画（メイン・セカンドセクション共通）
 function renderProdCard(p,key,isTopPick){
   const sl=setLabel(p);
@@ -1850,24 +1863,30 @@ function renderProdCard(p,key,isTopPick){
   // 結果画面から押されたときだけ result_pick_click も送る＝「一覧を開かずに買いに行った人」が数えられる
   const fromResult=typeof key==="string"&&key.indexOf("top_")===0;
   const sc=(d)=>{trackEvent("shop_click",d);if(fromResult)trackEvent("result_pick_click",{store:d.store,product:d.product});};
+  // 写真と商品名も押せるように（2026-12-14 本人GO）：Amazonがあれば Amazon、無ければ楽天へ。どこから押したかは via（photo／name）で分かる
+  const buyHref=p.amz?`https://www.amazon.co.jp/dp/${p.amz}?tag=${ASSOC_ID}`:(p.rakUrl||null);
+  const buyLink=(via,cls,label,child)=>h("a",{className:cls,href:buyHref,target:"_blank",rel:"nofollow sponsored noopener","aria-label":label,onClick:()=>sc(p.amz?{store:"amazon",product:p.name,asin:p.amz,via}:{store:"rakuten",product:p.name,via})},child);
+  const buyLabel=`${p.name}（${p.amz?"Amazon":"楽天"}で見る）`;
   return h("div",{key:key,className:"prod-card"+(isTopPick?" top-pick":"")},
     isTopPick&&h("div",{className:"prod-top-badge"},"TOP PICK"),
     h("div",{className:"prod-card-inner"},
       h("div",{className:"prod-img-wrap"},
-        p.img_url?h("img",{src:p.img_url,alt:p.name,className:"prod-img",loading:"lazy"}):h("div",{className:"prod-img-placeholder"},h(Icon,{name:"droplets",size:28,color:"var(--gold-l)"}))
+        (()=>{const img=p.img_url?h("img",{src:p.img_url,alt:p.name,className:"prod-img",loading:"lazy"}):h("div",{className:"prod-img-placeholder"},h(Icon,{name:"droplets",size:28,color:"var(--gold-l)"}));
+          return buyHref?buyLink("photo","prod-img-link",buyLabel,img):img;})()
       ),
       h("div",{className:"prod-info"},
-        h("p",{className:"prod-name"},p.name),
+        h("p",{className:"prod-name"},buyHref?buyLink("name","prod-name-link",buyLabel,p.name):p.name),
         sl&&h("p",{className:"prod-set"},sl),
+        // 買うボタンは商品名（とセットの札）のすぐ下（2026-12-14 本人GO：スマホで3画面目の頭→2画面目に）。注記・説明はボタンの下
+        h("div",{className:"prod-links",ref:fromResult?(el=>watchPickView(el,p)):undefined},
+          p.amz&&h("a",{className:"prod-link amz",href:`https://www.amazon.co.jp/dp/${p.amz}?tag=${ASSOC_ID}`,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>sc({store:"amazon",product:p.name,asin:p.amz})},h(Icon,{name:"shopping-cart",size:12,color:"#111"}),h("span",{style:{marginLeft:".3rem"}},"Amazon")),
+          p.rakUrl&&h("a",{className:"prod-link rak",href:p.rakUrl,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>sc({store:"rakuten",product:p.name})},h(Icon,{name:"shopping-bag",size:12,color:"#fff"}),h("span",{style:{marginLeft:".3rem"}},"楽天で見る"))
+        ),
         p.forWhom&&h("p",{className:"prod-for"},h(Icon,{name:"user-check",size:11,color:"var(--gold)"}),h("span",{style:{marginLeft:".3rem"}},`こんな方に：${p.forWhom}`)),
         p.scent&&h("p",{className:"prod-for"},h(Icon,{name:"sparkles",size:11,color:"var(--gold)"}),h("span",{style:{marginLeft:".3rem"}},`香り：${p.scent}`)),
         h("p",{className:"prod-desc"},p.desc),
         p.season&&h("p",{className:"prod-season"},h(Icon,{name:"snowflake",size:11,color:"#1a8fc4"}),h("span",{style:{marginLeft:".3rem"}},p.season)),
         p.note&&h("p",{className:"prod-note"},h(Icon,{name:"info",size:11,color:"var(--gold)"}),h("span",{style:{marginLeft:".3rem"}},p.note)),
-        h("div",{className:"prod-links"},
-          p.amz&&h("a",{className:"prod-link amz",href:`https://www.amazon.co.jp/dp/${p.amz}?tag=${ASSOC_ID}`,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>sc({store:"amazon",product:p.name,asin:p.amz})},h(Icon,{name:"shopping-cart",size:12,color:"#111"}),h("span",{style:{marginLeft:".3rem"}},"Amazon")),
-          p.rakUrl&&h("a",{className:"prod-link rak",href:p.rakUrl,target:"_blank",rel:"nofollow sponsored noopener",onClick:()=>sc({store:"rakuten",product:p.name})},h(Icon,{name:"shopping-bag",size:12,color:"#fff"}),h("span",{style:{marginLeft:".3rem"}},"楽天で見る"))
-        ),
         // セットが無い商品に、同じシリーズのトリートメント（コンディショナー）を1行で添える（2026-10-06）
         // p.pair={name,kind,amz,rakUrl}。amz は静的商品一覧にも載せる（check-affiliate の1:1検査の対象）
         p.pair&&h("div",{className:"prod-pair"},
