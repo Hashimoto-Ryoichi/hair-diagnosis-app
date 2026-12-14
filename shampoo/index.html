@@ -1863,9 +1863,10 @@ function renderProdCard(p,key,isTopPick){
   // 結果画面から押されたときだけ result_pick_click も送る＝「一覧を開かずに買いに行った人」が数えられる
   const fromResult=typeof key==="string"&&key.indexOf("top_")===0;
   const sc=(d)=>{trackEvent("shop_click",d);if(fromResult)trackEvent("result_pick_click",{store:d.store,product:d.product});};
-  // 写真と商品名も押せるように（2026-12-14 本人GO）：Amazonがあれば Amazon、無ければ楽天へ。どこから押したかは via（photo／name）で分かる
+  // 写真と商品名も押せるように（2026-12-14 本人GO）：Amazonがあれば Amazon、無ければ楽天へ。
+  // どこから押したかは shop_click_photo／shop_click_name も送って数える（via はGA4に登録していないので表で読めない＝別の名前で送る・同日本人GO）。shop_click の内数
   const buyHref=p.amz?`https://www.amazon.co.jp/dp/${p.amz}?tag=${ASSOC_ID}`:(p.rakUrl||null);
-  const buyLink=(via,cls,label,child)=>h("a",{className:cls,href:buyHref,target:"_blank",rel:"nofollow sponsored noopener","aria-label":label,onClick:()=>sc(p.amz?{store:"amazon",product:p.name,asin:p.amz,via}:{store:"rakuten",product:p.name,via})},child);
+  const buyLink=(via,cls,label,child)=>h("a",{className:cls,href:buyHref,target:"_blank",rel:"nofollow sponsored noopener","aria-label":label,onClick:()=>{sc(p.amz?{store:"amazon",product:p.name,asin:p.amz,via}:{store:"rakuten",product:p.name,via});trackEvent("shop_click_"+via,{store:p.amz?"amazon":"rakuten",product:p.name});}},child);
   const buyLabel=`${p.name}（${p.amz?"Amazon":"楽天"}で見る）`;
   return h("div",{key:key,className:"prod-card"+(isTopPick?" top-pick":"")},
     isTopPick&&h("div",{className:"prod-top-badge"},"TOP PICK"),
