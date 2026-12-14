@@ -797,6 +797,8 @@ const MATCH_TAGS=[
   {key:"リセットシャンプー",   tags:{q1:["dry"],q11:["gray","dry"]}},
   {key:"EXバウンス",         tags:{q10:["volume"],q11:["repair"],q8:["dry","split","frizz"]}},
   {key:"KRコントロール",      tags:{q6:["some","strong"],q10:["smooth"],q11:["wave"],q8:["spread","frizz"]}},
+  // 2026-12-15 エレクトロン オム：メーカーの説明「1度洗いでも整髪料や皮脂汚れをしっかり」＋オレフィン系のしっかり洗浄＝整髪料を毎日使う人に合う
+  {key:"シンクロシャンプー オム", tags:{q11:["oily"],q9:["stylers"]}},
 ];
 
 // 成分プロファイル（2026-06 全34商品成分解析レポートに基づく。新商品追加時は必ず成分解析→採点→ここに追加）
@@ -882,6 +884,10 @@ const ING_PROFILES=[
   // 2026-12-09 追加。アンレーベル ラボ KRコントロール＝アラニン系が先頭、ベタイン系3種・タウリン・PPT系・カルボン酸系。トステア＋ジマレイン酸＋カチオン化ケラチン＋γ-ドコサラクトン。
   // シリコーンなし・カチオンはPQ-7/10で軽い。RINGS（o3・r4.5）より軽く、補修はやや控えめ。うねりケア専用ラインなので特化はRINGSと同じ4.5（12/9 本人「うねり＋サラサラ志向の1位がRINGSだったずれを直す」）。
   {key:"KRコントロール",w:2.5,m:4,o:2,r:4,f:"curl",fl:4.5},
+  // 2026-12-15 追加。ELECTRON シンクロシャンプー オム FOR SCALP（男性用スカルプ・一般化粧品）＝スルホコハク酸(C12-14)パレス-2Na→オレフィン(C14-16)スルホン酸Na→ラウラミドプロピルベタイン。
+  // アミノ酸系・タウリン系・硫酸系なし。同じオレフィン系のアリミノ エクラリティ(w4 m2.5)より先頭がマイルド、ReFa(w3.5 m3)よりオレフィンの位置が上＝w4 m3。メントール・清涼剤あり。
+  // 補修成分（PPT・ケラチン等）なし＝r1。カチオンはPQ-7/10のみ・シリコーンなし＝o2。全成分はELECTRON公式楽天店（electronshop/7258）。「活性電子水」は全成分に無い（＝水）。
+  {key:"シンクロシャンプー オム",w:4,m:3,o:2,r:1,f:"scalp",fl:4},
 ];
 
 // 回答から「求める成分プロファイル」を算出する（Top Pick判定の中核）
@@ -1025,6 +1031,7 @@ const TYPES={
       {name:"h&s スカルプ シャンプー",scent:"リフレッシュリリー",forWhom:"夕方になると頭皮の匂いやベタつきが気になる方",desc:"ピロクトンオラミン配合でマラセチア菌を抑制。脂性頭皮専用、洗浄力強め。",set:{rakuten:"シャンプー＋トリートメント"},pair:{name:"深体験ヘッドスパ by h&s リフレッシュ×さらつや トリートメント",kind:"トリートメント",amz:"B0CJP4BYQN"},note:"Amazonはシャンプー単品（リフレッシュ×さらつや 435g）、楽天はシャンプー＋トリートメント（リフレッシュ×さらつや 各435g）のセットのページです。",top:true,otc:true,amz:"B0CJP1C9TC",rakUrl:"https://hb.afl.rakuten.co.jp/ichiba/595b9d40.6160191c.595b9d41.b2a0485a/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fsn-mart%2Fsnfaee82537c%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9",img_url:"https://m.media-amazon.com/images/I/21pIkO+rY7L._AC_SL200_.jpg"},
       {name:"デオコ スカルプケアシャンプー",scent:"スウィートフローラル",forWhom:"頭皮の臭いが気になりはじめた方",desc:"頭皮のニオイ・ベタつきが気になる方向けのスカルプケア。",set:{amazon:"シャンプー＋コンディショナー"},note:"Amazonはシャンプー＋コンディショナーの本体セット、楽天はシャンプー単品（450ml）のページです。",top:false,otc:false,amz:"B0F4X96WXY",rakUrl:rak1("ec66d0987e9db2681148d12f1972c99a"),img_url:"https://m.media-amazon.com/images/I/61sMN2WKiRL._AC_SL200_.jpg"},
       {name:"WELLP（ウェルプ）薬用スムースシャンプー",scent:"レモングラス＆スズラン",forWhom:"脂性だけど髪のダメージも気になる方",desc:"マイルドなベタイン・タウリン系を主体に、しっかり洗浄成分も配合した医薬部外品スカルプケア。脂性頭皮のフケ・かゆみ予防に。",set:{amazon:"シャンプー＋トリートメント"},note:"Amazonはトリートメントとのセットページ、楽天はシャンプー単体のページです。",top:false,otc:true,amz:"B0DJ1CY24Q",rakUrl:rak1("d17ec847309d51e390b10db5bd9381bb"),img_url:"https://r.r10s.jp/g/gran_img/ap/PFF/5IK/HXZ/9MT/566fa3d9688c45329c1072dbedb6b0d7.jpg?_ex=200x200"},
+      {name:"ELECTRON（エレクトロン）シンクロシャンプー オム FOR SCALP",scent:"ホワイトティー＆タイム",forWhom:"ワックスなどの整髪料をほぼ毎日使っていて、夕方の頭皮のベタつき・においが気になる方",desc:"GMコーポレーションのブランド「エレクトロン」の男性用スカルプシャンプー。洗浄はスルホコハク酸系×オレフィン系×ベタイン系で、硫酸系（ラウレス硫酸など）は不使用。オレフィン系が洗浄成分の2番目に入る、しっかりめに洗うタイプなので、整髪料や皮脂をきちんと落としたい方に。メントールなどの清涼成分でひんやりした洗い上がり。頭皮をすこやかに保つ成分として、グリチルリチン酸2K・センブリエキスなども配合。シリコーンは入っておらず、仕上がりは軽め。洗浄力はしっかりめなので、乾燥しやすい・敏感な頭皮の方はご注意ください。",note:"Amazonは公式店のシャンプー単品（300mL）のページです。楽天は公式店のページで「単品」を選んでください（2本セットもあります）。メーカーはトリートメントなしで使う設計としています。",top:false,amz:"B0CC5CYTLF",rakUrl:"https://hb.afl.rakuten.co.jp/ichiba/5aeb04c2.9cffb3cf.5aeb04c3.610afb6d/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Felectronshop%2F7258%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9",img_url:"https://m.media-amazon.com/images/I/31-AXk37U0L._AC_SL200_.jpg"},
       {name:"サンコール ミントベル マリンブルーシャンプー",scent:"マリン＆ペパーミント",forWhom:"ひんやり爽快な洗い上がりで頭皮をリフレッシュしたい方",desc:"サンコールの定番ひんやり系シャンプー。天然メントールがスーッと効く爽快な使用感が特徴。タウリン・アミノ酸・ベタイン系3種洗浄で汗・皮脂をやさしくリセット。",pair:{name:"ミントベル クールスパ コンディショナー",kind:"コンディショナー",amz:"B0F4CZH3J8"},note:"250ml・550ml・700mlがあります。リンク先でお選びください。",season:"夏限定の頭皮クール体験。汗ばむ季節の頭皮ケアに、天然メントールでひんやり爽快な洗い上がり。",summerOnly:true,gentleBottom:true,top:false,amz:"B0F268NFQ5",rakUrl:null,img_url:"https://m.media-amazon.com/images/I/51wkEOLYF+L._AC_SL200_.jpg"}]},
   oil_reset_long:{badge:"Hair Type — OR",title:"Oil Reset",sub:"脂性頭皮 × ミディアム〜ロング",
     advice:["ミディアム〜ロングの脂性頭皮の方は「頭皮はべたつくのに毛先は乾燥する」という悩みが多いです。シャンプーは頭皮に、トリートメントは毛先だけに使い分けましょう。","トリートメントが頭皮についてしまうと皮脂+トリートメント成分でさらにべたつきが悪化します。根元から2〜3cm離してつけるのがポイントです。","洗い流さないオイルやミルクは毛先のみに使用。頭皮に触れないよう意識して使いましょう。","シャンプーで皮脂の分泌量そのものが減るわけではありません。洗い方とすすぎで、頭皮に残った皮脂を落としきるのがケアの役割です。ベタつきが強い日が続くときは皮膚科にご相談ください。","※ 詳しくは担当の美容師さんに相談しながら、ご自身の頭皮状態に合ったケアを確認してみてください。"],
@@ -1910,7 +1917,7 @@ function renderProdCard(p,key,isTopPick){
 const SURFACTANT_DETAIL=[
   {key:"betaine",cat:"ベタイン系",rank:1,desc:"最もマイルド。低刺激で補助洗浄成分として優秀",
     types:["repair_mode","smooth_wave","skin_alert","vital_aging","volume_grace","bare_skin","aqua_sensitive"],
-    products:["ストレイン","SN repair","セラムイン","セグレタ","BOTANIST","IONICO","プロリー","PREMIUM LABO","MEMEME","AQ リペア スムース","UNOVE","アデノバイタル","イオ クレンジング","ミントベル","カウブランド","&PAIR","メルト","アルジェラン","NOV ヘアシャンプー","KERAGENIC","ReFa","アユーラ","Re:KERATIN","＆be","RAFRA","エクラリティ","ディープリーエンブレイス","ululis","ケラリス","RINGS","セラティス","シーズナルケア","ikue","SIL.KAURA","リュクスリペア","シルクショット","リポルム","ケラックス","リセットシャンプー","EXバウンス","KRコントロール"],
+    products:["ストレイン","SN repair","セラムイン","セグレタ","BOTANIST","IONICO","プロリー","PREMIUM LABO","MEMEME","AQ リペア スムース","UNOVE","アデノバイタル","イオ クレンジング","ミントベル","カウブランド","&PAIR","メルト","アルジェラン","NOV ヘアシャンプー","KERAGENIC","ReFa","アユーラ","Re:KERATIN","＆be","RAFRA","エクラリティ","ディープリーエンブレイス","ululis","ケラリス","RINGS","セラティス","シーズナルケア","ikue","SIL.KAURA","リュクスリペア","シルクショット","リポルム","ケラックス","リセットシャンプー","EXバウンス","KRコントロール","エレクトロン"],
     groups:[
       {sub:"ベタイン型",items:["コカミドプロピルベタイン","ラウラミドプロピルベタイン","ラウリルベタイン","ラウリルヒドロキシスルホベタイン","ラウリルヒドロキシスルタイン"]},
       {sub:"アミノ酸両性型",items:["ココアンホ酢酸Na","ラウロアンホ酢酸Na","ココアンホプロピオン酸Na"]},
@@ -1932,7 +1939,7 @@ const SURFACTANT_DETAIL=[
     ]},
   {key:"acid",cat:"その他のマイルド系",rank:2,desc:"弱酸性で頭皮に近く、低刺激な補助系",
     types:["bare_skin","aqua_sensitive","smooth_wave","volume_grace","repair_mode"],
-    products:["MEMEME","カウブランド","&PAIR","メルト","KUNDAL","エクラリティ","ululis","RINGS","セラティス","シーズナルケア","ikue","SIL.KAURA","シルクショット","リポルム","リュクスリペア","ケラックス","EXバウンス","KRコントロール"],
+    products:["MEMEME","カウブランド","&PAIR","メルト","KUNDAL","エクラリティ","ululis","RINGS","セラティス","シーズナルケア","ikue","SIL.KAURA","シルクショット","リポルム","リュクスリペア","ケラックス","EXバウンス","KRコントロール","エレクトロン"],
     groups:[
       {sub:"カルボン酸系",items:["ラウレス-4カルボン酸Na","ラウレス-5カルボン酸Na","ラウレス-6カルボン酸Na","ラウレス-11カルボン酸Na"]},
       {sub:"スルホコハク酸系",items:["スルホコハク酸ラウレス2Na","スルホコハク酸(C12-14)パレス-2Na","スルホコハク酸ラウリル2Na"]},
@@ -1946,7 +1953,7 @@ const SURFACTANT_DETAIL=[
     ]},
   {key:"olefin",cat:"オレフィン系",rank:4,desc:"高洗浄力だがサルフェート不使用。硬水でも泡立つ",
     types:["oil_reset_short","oil_reset_long","smooth_wave","repair_mode","bare_skin"],
-    products:["スティーブンノル モイスチュアコントロール","IONICO","プロリー","AQ リペア スムース","BOTANIST","アルジェラン","ReFa","＆be","エクラリティ","ikue"],
+    products:["スティーブンノル モイスチュアコントロール","IONICO","プロリー","AQ リペア スムース","BOTANIST","アルジェラン","ReFa","＆be","エクラリティ","ikue","エレクトロン"],
     groups:[
       {sub:"オレフィンスルホン酸系",items:["オレフィン(C14-16)スルホン酸Na"]},
     ]},
@@ -3208,7 +3215,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(h(App));
 <footer id="amazon-product-list" class="static-ftr">
 <p class="ftr-note">Amazonのアソシエイトとして、Hair Identity（橋元リョウイチ）は適格販売により収入を得ています。</p>
 <details class="static-ftr-details" open>
-<summary>掲載商品一覧（Amazon取扱・61商品）</summary>
+<summary>掲載商品一覧（Amazon取扱・62商品）</summary>
 <p class="ftr-note">Hair Identityの診断で提案しているシャンプーの一覧です。各商品の選定理由・成分解析は診断結果ページでご覧いただけます。</p>
 <ul class="static-ftr-list">
 <li><a href="https://www.amazon.co.jp/dp/B00N0C0B9U?tag=hairidentit0b-22" target="_blank" rel="nofollow sponsored noopener">ミノン 全身シャンプー しっとりタイプ</a>｜アミノ酸系・低刺激。敏感肌・乾燥肌に配慮した全身用シャンプー。</li>
@@ -3272,6 +3279,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(h(App));
 <li><a href="https://www.amazon.co.jp/dp/B0GXCTSS1M?tag=hairidentit0b-22" target="_blank" rel="nofollow sponsored noopener">SECOND IMPACT（セカンドインパクト）プレミアムリペア ケラックス シャンプー</a>｜PPT系の洗浄成分（ココイル加水分解ケラチンK）を主役に、アミノ酸系×ベタイン系×タウリン系を重ねたマイルド洗浄。ケラチン3種・トステア・ジマレイン酸プロピレンジアンモニウムで補修。シリコーン不使用。</li>
 <li><a href="https://www.amazon.co.jp/dp/B0H9XMCNR8?tag=hairidentit0b-22" target="_blank" rel="nofollow sponsored noopener">unlabel LAB（アンレーベル ラボ）EXバウンス シャンプー</a>｜ベタイン系中心の洗浄に、PPT系・タウリン系・アミノ酸系を少しずつ。ジマレイン酸プロピレンジアンモニウム・加水分解エンドウタンパク・ケラチンで補修するボリュームケアライン。シリコーン不使用。</li>
 <li><a href="https://www.amazon.co.jp/dp/B0H9XFZ216?tag=hairidentit0b-22" target="_blank" rel="nofollow sponsored noopener">unlabel LAB（アンレーベル ラボ）KRコントロール シャンプー</a>｜アミノ酸系×ベタイン系×タウリン系のマイルド洗浄。トステア・ジマレイン酸プロピレンジアンモニウム・ケラチンを配合したうねりケアライン。シリコーン不使用で軽めの仕上がり。</li>
+<li><a href="https://www.amazon.co.jp/dp/B0CC5CYTLF?tag=hairidentit0b-22" target="_blank" rel="nofollow sponsored noopener">ELECTRON（エレクトロン）シンクロシャンプー オム FOR SCALP</a>｜スルホコハク酸系×オレフィン系×ベタイン系のしっかりめの洗浄（硫酸系は不使用）。メントール配合でひんやりした洗い上がりの男性用スカルプシャンプー。シリコーン不使用。</li>
 </ul>
 <p class="ftr-note">シャンプーと一緒に使うトリートメント・コンディショナー（Amazon取扱・14商品）</p>
 <ul class="static-ftr-list">
