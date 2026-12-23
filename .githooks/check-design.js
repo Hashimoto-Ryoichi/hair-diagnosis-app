@@ -143,8 +143,8 @@ if (sdStart < 0 || sdEnd < 0 || sdEnd <= sdStart) {
     } else {
       let H = {};
       try {
-        H = new Function("TYPES", "isProductDisplayable", src.slice(hStart, hEnd) +
-          "\nreturn {allShownProducts,findSecondarySection,findFungalProducts,findVitalAgingProducts,findVolumeProducts};")(TYPES, isProductDisplayable);
+        H = new Function("TYPES", "isProductDisplayable", "ING_PROFILES", src.slice(hStart, hEnd) +
+          "\nreturn {allShownProducts,findSecondarySection,findFungalProducts,findVitalAgingProducts,findVolumeProducts};")(TYPES, isProductDisplayable, ING_PROFILES);
       } catch (e) {
         fail("結果画面の商品選定（allShownProducts 一式）の eval に失敗: " + e.message);
       }
@@ -181,6 +181,27 @@ if (sdStart < 0 || sdEnd < 0 || sdEnd <= sdStart) {
           }
         }
         if (!shownNg && !aggNg) ok("界面活性剤チャート: 追加セクションを含む結果画面の全商品を集計できている");
+
+        // ---- 9. 追加セクションの食い違い（2026-12-23追加） ----
+        // 経緯: 赤み頭皮の人に洗浄力4の商品が出る／60代以降だけハリ・コシ枠が出ない／同じ商品が2つの枠に並ぶ、の3つがあった。
+        const extraNg = new Set();
+        for (const tk in TYPES) for (const q1 of (tk === "skin_alert" ? ["red"] : ["dry", "normal", "oily", "mix"]))
+        for (const age of ["clear", "strong"]) for (const v of variants({ ...(SCENARIOS[tk] || {}), q1 }))
+        for (const q7 of [["none"], ["color"], ["perm"]]) for (const q11 of [["none"], ["aging"], ["volume"], ["aging", "volume"]]) {
+          const ans = { ...v, q5: [age], q7, q11 };
+          const sec = H.findSecondarySection(tk, ans);
+          const va = H.findVitalAgingProducts(tk, ans);
+          const extra = [...((sec && sec.products) || []), ...H.findFungalProducts(tk, ans), ...va, ...H.findVolumeProducts(tk, ans)];
+          if (new Set(extra).size < extra.length) extraNg.add(`同じ商品が追加セクションに2回出る: [${tk}]`);
+          for (const p of extra) {
+            const ing = ING_PROFILES.find((m) => p.name.includes(m.key));
+            if (q1 === "red" && ing && ing.w >= 4) extraNg.add(`赤み頭皮の人に洗浄力4以上の商品が出る: ${p.name}`);
+          }
+          const hasAgingCare = extra.some((p) => p.name.includes("PRORY"));
+          if (tk !== "vital_aging" && tk !== "volume_grace" && !hasAgingCare) extraNg.add(`50代以降（${age}）にハリ・コシの商品が出ない: [${tk}]`);
+        }
+        extraNg.forEach((m) => fail(m));
+        if (!extraNg.size) ok("追加セクション: 重複なし・赤み頭皮に強い洗浄なし・50代以降にハリ・コシの商品あり");
       }
       // 新しい商品セクションを足したのに allShownProducts へ繋ぎ忘れる事故を防ぐ
       // （renderProdCard の呼び出し箇所: 定義1 + 呼び出し6 = 7）

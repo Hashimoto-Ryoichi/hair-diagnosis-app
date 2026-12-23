@@ -1452,10 +1452,18 @@ function findFungalProducts(typeKey,answers){
   const td=TYPES[typeKey];
   return td?td.products.filter(p=>p.secondaryOnly&&isProductDisplayable(p,answers)):[];
 }
+// 赤み・湿疹のある頭皮（Q1=red）には、洗浄力4以上の商品を追加セクションでも出さない（scoreProduct の安全ルールと同じ線・2026-12-23）
+function tooStrongForRed(p,answers){
+  const ing=ING_PROFILES.find(m=>p.name.includes(m.key));
+  return answers.q1==="red"&&!!ing&&ing.w>=4;
+}
+// 50代以降の実感（clear／strong）がある人に出す。上の補助セクションに出ている商品は重ねない
 function findVitalAgingProducts(typeKey,answers){
   const q5arr=Array.isArray(answers.q5)?answers.q5:(answers.q5?[answers.q5]:[]);
-  if(!q5arr.includes("clear")||typeKey==="vital_aging"||typeKey==="volume_grace") return [];
-  return [TYPES.volume_grace.products.find(p=>p.name.includes("セグレタ シャンプー")),TYPES.vital_aging.products.find(p=>p.name.includes("PRORY"))].filter(Boolean);
+  if(!q5arr.some(v=>v==="clear"||v==="strong")||typeKey==="vital_aging"||typeKey==="volume_grace") return [];
+  const sec=findSecondarySection(typeKey,answers);
+  const shown=(sec&&sec.products)||[];
+  return [TYPES.volume_grace.products.find(p=>p.name.includes("セグレタ シャンプー")),TYPES.vital_aging.products.find(p=>p.name.includes("PRORY"))].filter(p=>p&&!shown.includes(p)&&!tooStrongForRed(p,answers));
 }
 function findVolumeProducts(typeKey,answers){
   const q11arr=Array.isArray(answers.q11)?answers.q11:(answers.q11?[answers.q11]:[]);
@@ -1467,7 +1475,9 @@ function findVolumeProducts(typeKey,answers){
   if(typeKey==="volume_grace"||typeKey==="vital_aging") return [];
   if(!(wantsVolume&&lowVolume)) return [];
   const findP=(tk,kw)=>TYPES[tk]&&TYPES[tk].products.find(p=>p.name.includes(kw));
-  return [findP("volume_grace","セグレタ シャンプー"),findP("volume_grace","バウンシーボリューム")].filter(Boolean);
+  // すぐ上の「ハリ・コシ」セクションに出ている商品は重ねない
+  const shown=findVitalAgingProducts(typeKey,answers);
+  return [findP("volume_grace","セグレタ シャンプー"),findP("volume_grace","バウンシーボリューム")].filter(p=>p&&!shown.includes(p)&&!tooStrongForRed(p,answers));
 }
 // 結果画面に出る商品すべて（メイン＋追加セクション）。チャートの集計はこれを使う。
 function allShownProducts(typeKey,answers){
