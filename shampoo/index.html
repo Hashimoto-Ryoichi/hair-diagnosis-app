@@ -288,7 +288,8 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .prod-season{display:flex;align-items:flex-start;gap:.3rem;font-size:.82rem;color:#0e6a92;background:linear-gradient(135deg,#e6f4fb 0%,#f5fbfd 100%);border-left:2px solid #1a8fc4;border-radius:var(--r);padding:.5rem .7rem;margin-bottom:.5rem;line-height:1.6;font-weight:500}
 .prod-links{display:flex;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .85rem} /* 2026-12-14 商品名（とセットの札）のすぐ下へ移した＝下の「こんな方に」との間をとる */
 .prod-info>:last-child{margin-bottom:0}
-.prod-img-link{display:block;-webkit-tap-highlight-color:transparent}
+/* 高さも枠いっぱいにする：無いと縦長の写真が72pxの枠で上下に切れる（2026-12-23） */
+.prod-img-link{display:block;width:100%;height:100%;-webkit-tap-highlight-color:transparent}
 .prod-name-link{color:inherit;text-decoration:underline;text-decoration-color:var(--gold-l);text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
 .prod-link{display:inline-flex;align-items:center;gap:.3rem;font-size:.88rem;letter-spacing:.04em;padding:.42rem .85rem;border-radius:var(--r);text-decoration:none;transition:all .2s;border:1px solid var(--border);color:var(--char2)}
 @media (hover:hover) and (pointer:fine){.prod-link:hover{border-color:var(--gold-l);background:var(--ivory)}}
