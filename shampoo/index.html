@@ -103,9 +103,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
+<!-- 部品は外部サイト（unpkg）ではなく自分のサイトの /lib/ から読む（2026-12-24）。中身は unpkg の同じ版と同じ（integrity で照合） -->
+<script src="/lib/react-18.3.1.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="/lib/react-dom-18.3.1.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="/lib/lucide-0.468.0.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
 
 <!-- Vercel Analytics -->
 
@@ -141,7 +142,7 @@ body::before{content:"";position:fixed;inset:0;background-image:url("data:image/
 .hdr-h1-ja{display:block;font-family:var(--sans);font-size:clamp(.72rem,1.8vw,.85rem);font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:.3rem}
 /* 2026-12-03 名前を「成分で選ぶシャンプー診断」に：日本語の見出しはスマホで「成分で選ぶ／シャンプー診断」の2行、パソコンは1行。下に一行（最初の画面だけ） */
 .hdr-h1-name{font-size:clamp(1.9rem,6.2vw,3rem);letter-spacing:.08em;line-height:1.35}
-.hdr .nw{white-space:nowrap}
+.hdr .nw,#load-fail .nw{white-space:nowrap}
 .hdr-lead{margin-top:1rem;font-size:.9rem;line-height:1.9;color:var(--char2);letter-spacing:.04em}
 .hdr-sub{font-family:var(--serif);font-style:italic;font-size:1.05rem;color:var(--muted)}
 .gold-line{width:36px;height:1px;background:var(--gold);margin:1.4rem auto 0}
@@ -564,6 +565,12 @@ body.hide-static-ftr .static-ftr{display:none}
 <div id="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width:0%"></div>
 <!-- #root の中身は、JavaScriptが動くまでの仮の見出し（Googleが最初に読む文字）。Reactが描画すると同じ見た目の本物に置き換わる -->
 <div id="root"><header class="hdr"><p class="hdr-eye">Hair Identity</p><h1 class="hdr-h1 hdr-h1-name"><span class="nw">成分で選ぶ</span><wbr><span class="nw">シャンプー診断</span></h1><p class="hdr-lead"><span class="nw">成分の知識はいりません。</span><br class="sp-br"><span class="nw">11問に答えるだけで、</span><wbr><span class="nw">髪質に合うシャンプーがわかります。</span></p></header></div>
+<!-- 部品（React）が届かなかったときだけ、空白の代わりに案内とボタンを出す（2026-12-24） -->
+<script>
+if(!window.React||!window.ReactDOM){
+  document.getElementById("root").insertAdjacentHTML("beforeend",'<div class="wrap" id="load-fail" role="alert" style="text-align:center;line-height:1.9"><p style="margin-bottom:1.4rem"><span class="nw">診断を読み込めませんでした。</span><br><span class="nw">電波のよい所で、</span><wbr><span class="nw">もう一度お試しください。</span></p><button type="button" class="btn-primary" onclick="location.reload()">もう一度読み込む</button></div>');
+}
+</script>
 <!-- 2026-11-28 @babel/standalone をやめた。この中はJSXを使わない普通のJavaScript（h()＝React.createElement）なので、変換なしでそのまま動く。JSX（<div>…）を書き足すと動かなくなるので書かないこと -->
 <script>
 const ASSOC_ID="hairidentit0b-22";
